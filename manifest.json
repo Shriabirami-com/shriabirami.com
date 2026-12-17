@@ -1,0 +1,22 @@
+{
+  "name": "Shri Abirami – Water Heaters & Car Washers",
+  "short_name": "Shri Abirami",
+  "description": "Shop ISO 9001:2015 certified Shri Abirami instant water heaters, floating heaters, 20L heated buckets, and WN-5000 high-pressure car washers.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF9F7",
+  "theme_color": "#C93326",
+  "icons": [
+    {
+      "src": "https://shriabirami.com/wp-content/uploads/2023/09/cropped-cropped-abirami-logo-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://shriabirami.com/wp-content/uploads/2023/09/cropped-cropped-abirami-logo-270x270.png",
+      "sizes": "270x270",
+      "type": "image/png"
+    }
+  ]
+}

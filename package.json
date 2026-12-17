@@ -1,0 +1,10 @@
+{
+  "name": "shri-abirami-storefront",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shri Abirami Enterprises static storefront with Vercel Functions for Razorpay payment integration",
+  "engines": {
+    "node": ">=22"
+  }
+}
