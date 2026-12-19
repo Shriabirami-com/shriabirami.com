@@ -55,6 +55,12 @@ export async function POST(request) {
   if (calc.error) {
     return Response.json({ ok: false, error: calc.error }, { status: 400, headers });
   }
+  if (!Number.isInteger(calc.amountPaise) || calc.amountPaise < 100) {
+    return Response.json(
+      { ok: false, error: "Order amount must be at least 100 paise (₹1.00)." },
+      { status: 400, headers }
+    );
+  }
 
   const receipt = generateReceipt();
   const skuSummary = truncateNote(
@@ -98,12 +104,22 @@ export async function POST(request) {
         code: rzpData?.error?.code,
         description: rzpData?.error?.description
       });
+      const responseStatus =
+        rzpRes.status === 401
+          ? 401
+          : rzpRes.status >= 400 && rzpRes.status < 500
+          ? 400
+          : 500;
+      const fallbackMsg =
+        responseStatus === 401
+          ? "Razorpay authentication failed. Verify RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET."
+          : "Unable to create Razorpay order. Please try again.";
       return Response.json(
         {
           ok: false,
-          error: rzpData?.error?.description || "Unable to create Razorpay order. Please try again."
+          error: rzpData?.error?.description || fallbackMsg
         },
-        { status: rzpRes.status >= 400 && rzpRes.status < 500 ? 400 : 502, headers }
+        { status: responseStatus, headers }
       );
     }
 
@@ -112,6 +128,7 @@ export async function POST(request) {
         ok: true,
         keyId: creds.keyId,
         orderId: rzpData.id,
+        order_id: rzpData.id,
         receipt,
         amount: rzpData.amount,
         currency: rzpData.currency || "INR",
@@ -127,8 +144,8 @@ export async function POST(request) {
       message: err instanceof Error ? err.message : String(err)
     });
     return Response.json(
-      { ok: false, error: "Could not reach Razorpay. Please try again in a moment." },
-      { status: 502, headers }
+      { ok: false, error: "Could not reach Razorpay API. Please try again in a moment." },
+      { status: 500, headers }
     );
   }
 }

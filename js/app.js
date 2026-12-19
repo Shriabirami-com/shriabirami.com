@@ -735,7 +735,9 @@
      Product Card Component (Shared between Home & Shop)
      ======================================================================== */
 
-  function renderProductCard(product) {
+  function renderProductCard(product, options = {}) {
+    const enableRotator = options.enableRotator !== false;
+    const imgAttrs = options.eager ? 'loading="eager" decoding="async"' : 'loading="lazy"';
     const card = document.createElement("article");
     card.className = "product-card";
     card.dataset.productId = product.id;
@@ -804,7 +806,7 @@
         </button>
         <div class="rotator-3d" data-open-qv>
           <div class="rotator-face rotator-face--front">
-            <img data-card-img src="${escapeHtml(activeVariant.image)}" alt="${escapeHtml(product.name)}" loading="lazy" onerror="window.__abiramiImgFallback(this)" />
+            <img data-card-img src="${escapeHtml(activeVariant.image)}" alt="${escapeHtml(product.name)}" ${imgAttrs} onerror="window.__abiramiImgFallback(this)" />
           </div>
           <div class="rotator-face rotator-face--back">
             <span class="rotator-back__eyebrow">Shri Abirami • ISO 9001:2015</span>
@@ -818,7 +820,7 @@
           </div>
         </div>
         <div class="rotator-shadow"></div>
-        <span class="rotator-pill" data-rotator-angle title="Drag horizontally to rotate 360°">↻ 360°</span>
+        ${enableRotator ? '<span class="rotator-pill" data-rotator-angle title="Drag horizontally to rotate 360°">↻ 360°</span>' : ""}
       </div>
       <div class="product-card__body">
         <div class="product-card__meta">
@@ -902,7 +904,9 @@
     });
 
     const cardStage = card.querySelector("[data-card-stage]");
-    attach360Rotator(cardStage, { frames: product.gallery?.length ? product.gallery : [activeVariant.image] });
+    if (enableRotator) {
+      attach360Rotator(cardStage, { frames: product.gallery?.length ? product.gallery : [activeVariant.image] });
+    }
 
     card.querySelectorAll("[data-open-qv]").forEach((el) => {
       el.addEventListener("click", (e) => {
@@ -1427,38 +1431,52 @@
     }
     if (razorpayScriptPromise) return razorpayScriptPromise;
 
-    razorpayScriptPromise = new Promise((resolve, reject) => {
-      const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
-      if (existing) {
-        existing.addEventListener("load", () => {
-          if (typeof window.Razorpay === "function") resolve(window.Razorpay);
-          else {
-            razorpayScriptPromise = null;
-            reject(new Error("Razorpay Checkout loaded without exposing window.Razorpay."));
-          }
-        });
-        existing.addEventListener("error", () => {
-          razorpayScriptPromise = null;
-          reject(new Error("Could not load Razorpay Checkout script. Check your internet connection or ad blocker."));
-        });
-        return;
-      }
+    const scriptUrl = "https://checkout.razorpay.com/v1/checkout.js";
+    const existing = document.querySelector(`script[src="${scriptUrl}"]`);
+    if (existing && existing.dataset.rzpLoadState === "error") {
+      existing.remove();
+    } else if (existing && existing.dataset.rzpLoadState === "loaded") {
+      return Promise.reject(new Error("Razorpay Checkout loaded without exposing window.Razorpay."));
+    }
 
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.async = true;
-      script.onload = () => {
-        if (typeof window.Razorpay === "function") resolve(window.Razorpay);
-        else {
+    razorpayScriptPromise = new Promise((resolve, reject) => {
+      const target = document.querySelector(`script[src="${scriptUrl}"]`) || document.createElement("script");
+      const isNew = !target.parentNode;
+      let settled = false;
+
+      const finish = (err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        if (err) {
+          target.dataset.rzpLoadState = "error";
           razorpayScriptPromise = null;
-          reject(new Error("Razorpay Checkout failed to initialize."));
+          reject(err);
+        } else {
+          target.dataset.rzpLoadState = "loaded";
+          resolve(window.Razorpay);
         }
       };
-      script.onerror = () => {
-        razorpayScriptPromise = null;
-        reject(new Error("Could not load Razorpay Checkout script. Check your internet connection or ad blocker."));
-      };
-      document.head.appendChild(script);
+
+      const timeoutId = setTimeout(() => {
+        finish(new Error("Timed out loading Razorpay Checkout. Check your internet connection and retry."));
+      }, 15000);
+
+      target.addEventListener("load", () => {
+        if (typeof window.Razorpay === "function") finish(null);
+        else finish(new Error("Razorpay Checkout loaded without exposing window.Razorpay."));
+      }, { once: true });
+
+      target.addEventListener("error", () => {
+        finish(new Error("Could not load Razorpay Checkout script. Check your internet connection or ad blocker."));
+      }, { once: true });
+
+      if (isNew) {
+        target.src = scriptUrl;
+        target.async = true;
+        target.dataset.rzpLoadState = "loading";
+        document.head.appendChild(target);
+      }
     });
 
     return razorpayScriptPromise;
@@ -1781,6 +1799,13 @@
     }
 
     async function handleRazorpayFlow(info, itemsSnapshot, snapshotTotals) {
+      const amountPaise = Math.round(Number(snapshotTotals.subtotal || 0) * 100);
+      if (!Number.isFinite(amountPaise) || amountPaise < 100) {
+        setBanner("Minimum payable order amount is ₹1.00 (100 paise).", "error");
+        setButtonBusy(false);
+        return;
+      }
+
       setBanner("Preparing secure Razorpay checkout...", "info");
       setButtonBusy(true, "Connecting to Razorpay...");
 
@@ -1811,8 +1836,9 @@
           });
 
           const orderJson = await orderRes.json().catch(() => ({}));
-          if (orderRes.ok && orderJson.ok && orderJson.orderId && orderJson.keyId) {
-            serverOrder = orderJson;
+          const createdOrderId = orderJson.orderId || orderJson.order_id;
+          if (orderRes.ok && orderJson.ok && createdOrderId && orderJson.keyId) {
+            serverOrder = { ...orderJson, orderId: createdOrderId };
           } else if (orderRes.status === 404 || orderRes.status === 405 || orderRes.status === 503) {
             serverUnavailableReason =
               orderJson.error ||
@@ -1834,6 +1860,7 @@
       // Secure server-verified Razorpay checkout flow
       if (serverOrder) {
         setBanner("");
+        let paymentFailed = false;
         const rzpOptions = {
           key: serverOrder.keyId,
           amount: serverOrder.amount,
@@ -1857,7 +1884,9 @@
           },
           modal: {
             ondismiss: () => {
-              setBanner("Payment cancelled — your cart and delivery details are still saved.", "info");
+              if (!paymentFailed) {
+                setBanner("Payment cancelled — your cart and delivery details are still saved.", "info");
+              }
               setButtonBusy(false);
             }
           },
@@ -1909,6 +1938,7 @@
         try {
           const rzpInstance = new RazorpayCtor(rzpOptions);
           rzpInstance.on("payment.failed", (evt) => {
+            paymentFailed = true;
             const errMsg = evt?.error?.description || "Transaction failed or was declined.";
             const errCode = evt?.error?.code ? ` (${evt.error.code})` : "";
             setBanner(`Payment failed: ${errMsg}${errCode}. Please try again or choose WhatsApp / Pay Later.`, "error");
@@ -1932,9 +1962,10 @@
       if (canUseTestPreview) {
         setBanner("Opening Razorpay in unverified local Test Mode...", "warning");
         const orderRef = generateOrderRef();
+        let previewPaymentFailed = false;
         const rzpInstance = new RazorpayCtor({
           key: fallbackKey,
-          amount: Math.round(snapshotTotals.subtotal * 100),
+          amount: amountPaise,
           currency: cfg.currency,
           name: cfg.businessName,
           description: `${cfg.businessDescription} (Test Preview)`,
@@ -1953,7 +1984,9 @@
           },
           modal: {
             ondismiss: () => {
-              setBanner("Test payment cancelled — your cart is still saved.", "info");
+              if (!previewPaymentFailed) {
+                setBanner("Test payment cancelled — your cart is still saved.", "info");
+              }
               setButtonBusy(false);
             }
           },
@@ -1970,6 +2003,7 @@
           }
         });
         rzpInstance.on("payment.failed", (evt) => {
+          previewPaymentFailed = true;
           setBanner(`Test payment failed: ${evt?.error?.description || "Declined"}`, "error");
           setButtonBusy(false);
         });
@@ -2043,8 +2077,372 @@
      Homepage Hero Carousel & Tabbed Product Grid
      ======================================================================== */
 
+  function initHeroBannerCarousel() {
+    const carousel = document.getElementById("hero-banner-carousel");
+    if (!carousel) return;
+
+    const container = carousel.closest(".hero-banner-container") || carousel;
+    const slides = Array.from(carousel.querySelectorAll("[data-banner-slide]"));
+    const dots = Array.from(container.querySelectorAll("[data-banner-dot]"));
+    if (slides.length <= 1) return;
+
+    let activeIdx = 0;
+    let isHovered = false;
+    let touchStartX = null;
+
+    function goToSlide(nextIdx) {
+      activeIdx = (nextIdx + slides.length) % slides.length;
+      slides.forEach((slide, idx) => {
+        slide.classList.toggle("is-active", idx === activeIdx);
+      });
+      dots.forEach((dot, idx) => {
+        const isCurrent = idx === activeIdx;
+        dot.classList.toggle("is-active", isCurrent);
+        dot.setAttribute("aria-selected", String(isCurrent));
+      });
+    }
+
+    dots.forEach((dot) => {
+      dot.addEventListener("click", () => {
+        goToSlide(Number(dot.dataset.bannerDot || 0));
+      });
+    });
+
+    carousel.addEventListener("mouseenter", () => {
+      isHovered = true;
+    });
+    carousel.addEventListener("mouseleave", () => {
+      isHovered = false;
+    });
+
+    carousel.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goToSlide(activeIdx - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goToSlide(activeIdx + 1);
+      }
+    });
+
+    carousel.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches && e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+        }
+      },
+      { passive: true }
+    );
+
+    carousel.addEventListener(
+      "touchend",
+      (e) => {
+        if (touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
+        const deltaX = e.changedTouches[0].clientX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(deltaX) > 40) {
+          goToSlide(deltaX < 0 ? activeIdx + 1 : activeIdx - 1);
+        }
+      },
+      { passive: true }
+    );
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!prefersReduced) {
+      setInterval(() => {
+        if (
+          !isHovered &&
+          document.visibilityState === "visible" &&
+          window.scrollY < 180 &&
+          !container.contains(document.activeElement)
+        ) {
+          goToSlide(activeIdx + 1);
+        }
+      }, 5500);
+    }
+  }
+
+  function initCategoryMarquee() {
+    const marquee = document.getElementById("category-marquee");
+    const track = document.getElementById("category-marquee-track");
+    if (!marquee || !track) return;
+
+    const showcaseIds = [
+      "switch-mcb-model",
+      "hot-star-3l",
+      "floating-big",
+      "bucket-20l",
+      "car-washer-wn5000",
+      "unified-water-heater"
+    ];
+    const showcaseProducts = showcaseIds.map((id) => findProductById(id)).filter(Boolean);
+    if (showcaseProducts.length < 2) return;
+
+    track.innerHTML = "";
+    showcaseProducts.forEach((product) => {
+      track.appendChild(renderProductCard(product, { enableRotator: false, eager: true }));
+    });
+
+    const originalCount = showcaseProducts.length;
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      marquee.classList.add("is-reduced-motion");
+      return;
+    }
+
+    // Render a second interactive set of the 6 product cards for a seamless right-to-left loop
+    showcaseProducts.forEach((product) => {
+      const cloneCard = renderProductCard(product, { enableRotator: false, eager: true });
+      cloneCard.setAttribute("aria-hidden", "true");
+      cloneCard.querySelectorAll("button, a").forEach((el) => {
+        el.setAttribute("tabindex", "-1");
+      });
+      track.appendChild(cloneCard);
+    });
+
+    let loopWidth = 0;
+    let offset = 0;
+    let isHovered = false;
+    let isFocused = false;
+    let pointerActive = false;
+    let isDragging = false;
+    let suppressClick = false;
+    let startX = 0;
+    let startOffset = 0;
+    let lastTime = null;
+    const speedPxPerSec = 48;
+
+    function measureLoopWidth() {
+      const first = track.children[0];
+      const cloneFirst = track.children[originalCount];
+      if (first && cloneFirst) {
+        loopWidth = cloneFirst.offsetLeft - first.offsetLeft;
+      } else {
+        loopWidth = track.scrollWidth / 2;
+      }
+      offset = wrapOffset(offset);
+      applyOffset();
+    }
+
+    function wrapOffset(val) {
+      if (loopWidth <= 0) return 0;
+      return ((val % loopWidth) + loopWidth) % loopWidth;
+    }
+
+    function applyOffset() {
+      track.style.transform = `translate3d(${-offset}px, 0, 0)`;
+    }
+
+    measureLoopWidth();
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(measureLoopWidth);
+      ro.observe(track);
+      ro.observe(marquee);
+    } else {
+      window.addEventListener("resize", measureLoopWidth);
+    }
+
+    marquee.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "touch") isHovered = true;
+    });
+    marquee.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "touch") isHovered = false;
+    });
+    marquee.addEventListener("focusin", () => {
+      isFocused = true;
+    });
+    marquee.addEventListener("focusout", (e) => {
+      if (!marquee.contains(e.relatedTarget)) {
+        isFocused = false;
+      }
+    });
+
+    track.addEventListener("dragstart", (e) => e.preventDefault());
+
+    track.addEventListener(
+      "click",
+      (e) => {
+        if (suppressClick) {
+          e.preventDefault();
+          e.stopPropagation();
+          suppressClick = false;
+        }
+      },
+      true
+    );
+
+    marquee.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      pointerActive = true;
+      isDragging = false;
+      suppressClick = false;
+      startX = e.clientX;
+      startOffset = offset;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!pointerActive) return;
+      const deltaX = e.clientX - startX;
+      if (!isDragging && Math.abs(deltaX) > 6) {
+        isDragging = true;
+        suppressClick = true;
+        track.classList.add("is-dragging");
+      }
+      if (isDragging) {
+        offset = wrapOffset(startOffset - deltaX);
+        applyOffset();
+      }
+    });
+
+    function endDrag() {
+      if (!pointerActive) return;
+      pointerActive = false;
+      isDragging = false;
+      track.classList.remove("is-dragging");
+      if (suppressClick) {
+        setTimeout(() => {
+          suppressClick = false;
+        }, 60);
+      }
+    }
+
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+
+    marquee.addEventListener(
+      "wheel",
+      (e) => {
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+          e.preventDefault();
+          offset = wrapOffset(offset + e.deltaX);
+          applyOffset();
+        }
+      },
+      { passive: false }
+    );
+
+    function step(timestamp) {
+      if (document.visibilityState === "visible" && !isHovered && !isFocused && !isDragging && loopWidth > 0) {
+        if (lastTime !== null) {
+          const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+          offset = wrapOffset(offset + speedPxPerSec * dt);
+          applyOffset();
+        }
+        lastTime = timestamp;
+      } else {
+        lastTime = null;
+      }
+      window.requestAnimationFrame(step);
+    }
+
+    window.requestAnimationFrame(step);
+  }
+
+  function initWhySafetyLab() {
+    const lab = document.getElementById("why-safety-lab");
+    if (!lab) return;
+
+    const layers = [
+      {
+        num: "Layer 01 / 04",
+        tag: "Energy Saver",
+        heading: "Automatic Capillary Thermostat",
+        desc: "Regulates water temperature precisely across daily bath and kitchen cycles, cutting idle power waste automatically.",
+        meter: "25%"
+      },
+      {
+        num: "Layer 02 / 04",
+        tag: "Dry-Heat Shield",
+        heading: "65\u00b0C Thermal Cut-Out",
+        desc: "Instant backup thermal cut-off disconnects heating power automatically if inlet water stops or temperature exceeds 65\u00b0C.",
+        meter: "50%"
+      },
+      {
+        num: "Layer 03 / 04",
+        tag: "High-Rise Safe",
+        heading: "6.5 Bar Pressure Release Valve",
+        desc: "Engineered for pressurized apartment plumbing up to 6.5 Bar, relieving excess pressure before it stresses the inner tank.",
+        meter: "75%"
+      },
+      {
+        num: "Layer 04 / 04",
+        tag: "Surge Fail-Safe",
+        heading: "Fusible Safety Plug & Built-In MCB",
+        desc: "Physical fusible pressure fail-safe paired with integrated MCB electrical tripping (on MCB & Switch+MCB models) guards against surges.",
+        meter: "100%"
+      }
+    ];
+
+    const triggers = Array.from(lab.querySelectorAll("[data-safety-layer]"));
+    const tabs = Array.from(lab.querySelectorAll(".why-layer-tab"));
+    const tabList = lab.querySelector(".why-layer-tabs");
+    const numEl = document.getElementById("why-layer-num");
+    const tagEl = document.getElementById("why-layer-tag");
+    const headingEl = document.getElementById("why-layer-heading");
+    const descEl = document.getElementById("why-layer-desc");
+    const meterEl = document.getElementById("why-layer-meter");
+
+    function selectLayer(index) {
+      const layer = layers[index];
+      if (!layer) return;
+
+      if (numEl) numEl.textContent = layer.num;
+      if (tagEl) tagEl.textContent = layer.tag;
+      if (headingEl) headingEl.textContent = layer.heading;
+      if (descEl) descEl.textContent = layer.desc;
+      if (meterEl) meterEl.style.width = layer.meter;
+
+      triggers.forEach((el) => {
+        const isMatch = Number(el.dataset.safetyLayer) === index;
+        el.classList.toggle("is-active", isMatch);
+        if (el.classList.contains("why-layer-tab")) {
+          el.setAttribute("aria-selected", isMatch ? "true" : "false");
+        }
+      });
+    }
+
+    triggers.forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        const idx = Number(trigger.dataset.safetyLayer);
+        if (!Number.isNaN(idx)) selectLayer(idx);
+      });
+    });
+
+    if (tabList && tabs.length) {
+      tabList.addEventListener("keydown", (event) => {
+        const currentTab = event.target.closest(".why-layer-tab");
+        if (!currentTab) return;
+        const currentIdx = tabs.indexOf(currentTab);
+        if (currentIdx === -1) return;
+
+        let nextIdx = -1;
+        if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % tabs.length;
+        else if (event.key === "ArrowLeft") nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
+        else if (event.key === "Home") nextIdx = 0;
+        else if (event.key === "End") nextIdx = tabs.length - 1;
+
+        if (nextIdx !== -1) {
+          event.preventDefault();
+          const targetTab = tabs[nextIdx];
+          targetTab.focus();
+          const layerIdx = Number(targetTab.dataset.safetyLayer);
+          if (!Number.isNaN(layerIdx)) selectLayer(layerIdx);
+        }
+      });
+    }
+
+    selectLayer(0);
+  }
+
   function initHomePage() {
     if (document.body.dataset.page !== "home") return;
+
+    initHeroBannerCarousel();
+    initCategoryMarquee();
+    initWhySafetyLab();
 
     const spotlightIds = ["hot-star-3l", "switch-mcb-model", "bucket-20l", "car-washer-wn5000"];
     const spotlightProducts = spotlightIds.map((id) => findProductById(id)).filter(Boolean);
