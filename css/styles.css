@@ -897,7 +897,7 @@ ul {
 
 @media (max-width: 767px) {
   .hero-banner-img {
-    height: clamp(215px, 56vw, 280px);
+    height: clamp(275px, 72vw, 360px);
     object-fit: cover;
     object-position: center;
   }
