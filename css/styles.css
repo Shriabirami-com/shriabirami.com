@@ -896,10 +896,13 @@ ul {
 }
 
 @media (max-width: 767px) {
+  .hero-banner-band {
+    padding: 0.5rem 0 0.85rem;
+  }
+
   .hero-banner-img {
-    height: clamp(275px, 72vw, 360px);
-    object-fit: cover;
-    object-position: center;
+    width: 100%;
+    height: auto;
   }
 }
 
