@@ -56,6 +56,24 @@
 
     form?.addEventListener("submit", (e) => {
       e.preventDefault();
+      try {
+        const log = JSON.parse(localStorage.getItem("abirami_inquiries_v1") || "[]");
+        log.unshift({
+          id: "INQ-" + Date.now().toString().slice(-6),
+          createdAt: new Date().toLocaleString("en-IN"),
+          type: typeInput?.value === "b2b" ? "b2b" : "retail",
+          name: document.getElementById("inq-name")?.value.trim() || "Visitor",
+          phone: document.getElementById("inq-phone")?.value.trim() || "",
+          email: document.getElementById("inq-email")?.value.trim() || "",
+          region: document.getElementById("inq-state")?.value || "",
+          company: document.getElementById("inq-company")?.value.trim() || "",
+          qty: document.getElementById("inq-qty")?.value.trim() || "",
+          product: document.getElementById("inq-product")?.value || "",
+          message: document.getElementById("inq-message")?.value.trim() || "",
+          status: "New"
+        });
+        localStorage.setItem("abirami_inquiries_v1", JSON.stringify(log.slice(0, 100)));
+      } catch {}
       const text = encodeURIComponent(buildFormattedMessage());
       const waUrl = `https://wa.me/${window.ABIRAMI_SITE.contact.whatsappNumber}?text=${text}`;
       window.open(waUrl, "_blank", "noopener");

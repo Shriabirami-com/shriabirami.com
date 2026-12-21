@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel – Shri Abirami Enterprises</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="https://shriabirami.com/wp-content/uploads/2023/09/cropped-cropped-abirami-logo-32x32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="admin" class="admin-body">
+  <!-- Admin Passcode Gate -->
+  <div class="admin-auth-gate" id="admin-auth-gate">
+    <div class="admin-auth-card">
+      <div class="admin-auth-card__brand">
+        <img src="https://shriabirami.com/wp-content/uploads/2023/10/cropped-abi-logo-with-reee-PhotoRoom.png-PhotoRoom-300x116.png" alt="Shri Abirami" onerror="this.style.display='none'" />
+        <span class="badge badge--soft">Store Admin</span>
+      </div>
+      <h1>Shri Abirami Admin Console</h1>
+      <p>Manage orders, Razorpay payments, product prices, inventory, B2B inquiries, and shipping rates.</p>
+      <form id="admin-login-form" class="admin-auth-form">
+        <label for="admin-pin-input">Enter Admin PIN</label>
+        <input type="password" id="admin-pin-input" class="form-input" placeholder="••••" autocomplete="current-password" required />
+        <div id="admin-login-error" class="admin-error-msg" role="alert"></div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Unlock Admin Panel</button>
+      </form>
+      <div class="admin-auth-hint">Default PIN: <strong>1996</strong> (Change anytime in Settings)</div>
+      <a href="index.html" class="admin-auth-back">← Back to Storefront</a>
+    </div>
+  </div>
+
+  <!-- Admin Workspace Shell -->
+  <div class="admin-shell" id="admin-shell" hidden>
+    <!-- Sidebar Navigation -->
+    <aside class="admin-sidebar" id="admin-sidebar">
+      <div class="admin-sidebar__head">
+        <a href="index.html" class="admin-sidebar__brand" title="Open Storefront">
+          <img src="https://shriabirami.com/wp-content/uploads/2023/10/cropped-abi-logo-with-reee-PhotoRoom.png-PhotoRoom-300x116.png" alt="Shri Abirami" onerror="this.style.display='none'" />
+          <span>Admin Console</span>
+        </a>
+        <button type="button" class="circle-btn admin-sidebar__close" id="admin-sidebar-close" aria-label="Close sidebar">✕</button>
+      </div>
+
+      <nav class="admin-nav" aria-label="Admin sections">
+        <button type="button" class="admin-nav__btn is-active" data-admin-tab="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="admin-nav__btn" data-admin-tab="orders">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Orders &amp; Payments</span>
+          <span class="admin-nav__pill" id="nav-orders-count">0</span>
+        </button>
+        <button type="button" class="admin-nav__btn" data-admin-tab="products">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          <span>Products &amp; Stock</span>
+          <span class="admin-nav__pill" id="nav-products-count">51</span>
+        </button>
+        <button type="button" class="admin-nav__btn" data-admin-tab="customers">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Customers &amp; B2B</span>
+          <span class="admin-nav__pill" id="nav-inquiries-count">0</span>
+        </button>
+        <button type="button" class="admin-nav__btn" data-admin-tab="settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Store &amp; Shipping</span>
+        </button>
+        <button type="button" class="admin-nav__btn" data-admin-tab="system">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Razorpay &amp; Backup</span>
+        </button>
+      </nav>
+
+      <div class="admin-sidebar__foot">
+        <a href="index.html" class="btn btn-outline btn-sm" style="width: 100%; justify-content: center;">View Storefront ↗</a>
+        <button type="button" class="btn btn-ghost btn-sm" id="admin-lock-btn" style="width: 100%; justify-content: center;">Lock Admin</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div class="admin-topbar__left">
+          <button type="button" class="icon-btn admin-menu-toggle" id="admin-menu-toggle" aria-label="Open admin menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 class="admin-topbar__title" id="admin-page-title">Dashboard Overview</h1>
+            <div class="admin-topbar__sub" id="admin-page-sub">Real-time store metrics, Razorpay status &amp; quick controls</div>
+          </div>
+        </div>
+        <div class="admin-topbar__actions">
+          <span class="admin-rzp-chip" id="admin-rzp-chip">Checking Razorpay...</span>
+          <button type="button" class="btn btn-outline btn-sm" id="quick-manual-order-btn">+ Manual Order</button>
+          <button type="button" class="btn btn-primary btn-sm" id="quick-add-product-btn">+ Add Product</button>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <!-- TAB 1: ADVANCED DASHBOARD -->
+        <section class="admin-panel is-active" data-admin-panel="dashboard">
+          <div class="admin-dash-bar">
+            <div class="admin-dash-pills" id="dash-period-pills">
+              <button type="button" class="tab-pill is-active" data-dash-period="all">All Time</button>
+              <button type="button" class="tab-pill" data-dash-period="today">Today</button>
+              <button type="button" class="tab-pill" data-dash-period="7d">Last 7 Days</button>
+              <button type="button" class="tab-pill" data-dash-period="30d">Last 30 Days</button>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" id="dash-load-demo-btn">Load Sample Data</button>
+            </div>
+          </div>
+
+          <div class="admin-kpi-grid admin-kpi-grid--6">
+            <div class="admin-kpi">
+              <span class="admin-kpi__lbl">Gross Revenue</span>
+              <strong class="admin-kpi__val" id="kpi-revenue">₹0</strong>
+              <span class="admin-kpi__meta" id="kpi-avg-order">Avg Order: ₹0</span>
+            </div>
+            <div class="admin-kpi">
+              <span class="admin-kpi__lbl">Razorpay Verified</span>
+              <strong class="admin-kpi__val" id="kpi-verified-rev" style="color:var(--success);">₹0</strong>
+              <span class="admin-kpi__meta" id="kpi-paid-count">0 verified online orders</span>
+            </div>
+            <div class="admin-kpi">
+              <span class="admin-kpi__lbl">Total Orders</span>
+              <strong class="admin-kpi__val" id="kpi-orders">0</strong>
+              <span class="admin-kpi__meta" id="kpi-pending-count">0 awaiting dispatch</span>
+            </div>
+            <div class="admin-kpi">
+              <span class="admin-kpi__lbl">Conversion / Paid Rate</span>
+              <strong class="admin-kpi__val" id="kpi-paid-ratio">0%</strong>
+              <span class="admin-kpi__meta" id="kpi-units-sold">0 total units billed</span>
+            </div>
+            <div class="admin-kpi">
+              <span class="admin-kpi__lbl">Active Catalog</span>
+              <strong class="admin-kpi__val" id="kpi-products">17</strong>
+              <span class="admin-kpi__meta" id="kpi-variants">51+ SKUs • 0 low stock</span>
+            </div>
+            <div class="admin-kpi">
+              <span class="admin-kpi__lbl">Customers &amp; Leads</span>
+              <strong class="admin-kpi__val" id="kpi-customers">0</strong>
+              <span class="admin-kpi__meta" id="kpi-inquiries">0 open B2B leads</span>
+            </div>
+          </div>
+
+          <div class="admin-grid-2" style="margin-bottom: 1.15rem;">
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Revenue Trend &amp; Order Flow</h3>
+                <span class="badge badge--soft" id="dash-trend-badge">Live</span>
+              </div>
+              <div id="dash-revenue-chart" class="admin-svg-chart"></div>
+            </div>
+
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Payment &amp; Fulfillment Mix</h3>
+                <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="orders">Orders →</button>
+              </div>
+              <div id="dash-mix-breakdown"></div>
+            </div>
+          </div>
+
+          <div class="admin-grid-2" style="margin-bottom: 1.15rem;">
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Top Selling Products &amp; SKUs</h3>
+                <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="products">Catalog →</button>
+              </div>
+              <div id="dash-top-products"></div>
+            </div>
+
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Inventory Health &amp; Alerts</h3>
+                <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="products">Manage Stock →</button>
+              </div>
+              <div id="dash-stock-alerts"></div>
+            </div>
+          </div>
+
+          <div class="admin-grid-2">
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Recent Orders</h3>
+                <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="orders">View All →</button>
+              </div>
+              <div id="dash-recent-orders"></div>
+            </div>
+
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Catalog Breakdown by Category</h3>
+                <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="products">Manage →</button>
+              </div>
+              <div id="dash-category-bars" class="admin-bars"></div>
+            </div>
+          </div>
+
+          <div class="admin-card" style="margin-top: 1.15rem;">
+            <div class="admin-card__head">
+              <h3>Quick Operations</h3>
+            </div>
+            <div class="admin-quick-row">
+              <button type="button" class="btn btn-outline btn-sm" id="dash-export-orders-btn">Export Orders CSV</button>
+              <button type="button" class="btn btn-outline btn-sm" id="dash-export-catalog-btn">Export Catalog CSV</button>
+              <button type="button" class="btn btn-outline btn-sm" id="dash-check-rzp-btn">Test Razorpay Endpoint</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: ORDERS & PAYMENTS -->
+        <section class="admin-panel" data-admin-panel="orders">
+          <div class="admin-card">
+            <div class="admin-toolbar">
+              <input type="search" id="orders-search-input" class="form-input" placeholder="Search Order ID (ABM-...), customer, phone, or Payment ID..." />
+              <select id="orders-status-filter" class="form-select">
+                <option value="all">All Statuses</option>
+                <option value="paid">Paid / Verified</option>
+                <option value="pending">Pending / Pay Later</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Packed">Packed</option>
+                <option value="Dispatched">Dispatched</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" id="orders-export-csv-btn">Export CSV</button>
+              <button type="button" class="btn btn-primary btn-sm" id="orders-new-btn">+ Create Order</button>
+            </div>
+            <div class="table-scroll" id="orders-table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: PRODUCTS & INVENTORY -->
+        <section class="admin-panel" data-admin-panel="products">
+          <div class="admin-card">
+            <div class="admin-toolbar">
+              <input type="search" id="products-search-input" class="form-input" placeholder="Search product name, SKU (ABH004), power, capacity..." />
+              <select id="products-cat-filter" class="form-select"></select>
+              <button type="button" class="btn btn-outline btn-sm" id="products-add-cat-btn">+ Add Category</button>
+              <button type="button" class="btn btn-outline btn-sm" id="products-export-csv-btn">Export CSV</button>
+              <button type="button" class="btn btn-primary btn-sm" id="products-new-btn">+ Add Product</button>
+            </div>
+            <div id="products-custom-cats" style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:0.85rem;"></div>
+            <div class="table-scroll" id="products-table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: CUSTOMERS & B2B INQUIRIES -->
+        <section class="admin-panel" data-admin-panel="customers">
+          <div class="admin-grid-2">
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Customers (From Orders)</h3>
+                <span class="badge badge--soft" id="customers-total-badge">0 customers</span>
+              </div>
+              <div class="table-scroll" id="customers-table-wrap"></div>
+            </div>
+
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Contact &amp; B2B Inquiries</h3>
+                <button type="button" class="btn btn-outline btn-sm" id="add-inquiry-btn">+ Log Lead</button>
+              </div>
+              <div id="inquiries-list-wrap"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: STOREFRONT & SHIPPING SETTINGS -->
+        <section class="admin-panel" data-admin-panel="settings">
+          <form id="admin-settings-form" class="admin-grid-2">
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Business &amp; Contact Info</h3>
+                <span class="badge badge--soft">Syncs with Storefront</span>
+              </div>
+              <div class="admin-form-stack">
+                <div>
+                  <label for="set-gstin">GSTIN</label>
+                  <input type="text" id="set-gstin" class="form-input" />
+                </div>
+                <div>
+                  <label for="set-email">Support Email</label>
+                  <input type="email" id="set-email" class="form-input" />
+                </div>
+                <div>
+                  <label for="set-whatsapp">WhatsApp Number (with 91)</label>
+                  <input type="text" id="set-whatsapp" class="form-input" />
+                </div>
+                <div>
+                  <label for="set-phones">Phone Numbers (comma-separated)</label>
+                  <input type="text" id="set-phones" class="form-input" />
+                </div>
+                <div>
+                  <label for="set-address">Factory Address</label>
+                  <textarea id="set-address" rows="2" class="form-textarea"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Regional Shipping Rates &amp; ETA</h3>
+              </div>
+              <div class="admin-form-stack">
+                <div class="admin-ship-row">
+                  <strong>Tamil Nadu</strong>
+                  <input type="number" id="ship-tn-rate" class="form-input" placeholder="Rate ₹" />
+                  <input type="text" id="ship-tn-days" class="form-input" placeholder="Delivery ETA" />
+                </div>
+                <div class="admin-ship-row">
+                  <strong>Kerala</strong>
+                  <input type="number" id="ship-kl-rate" class="form-input" placeholder="Rate ₹" />
+                  <input type="text" id="ship-kl-days" class="form-input" placeholder="Delivery ETA" />
+                </div>
+                <div class="admin-ship-row">
+                  <strong>Rest of India</strong>
+                  <input type="number" id="ship-other-rate" class="form-input" placeholder="Rate ₹" />
+                  <input type="text" id="ship-other-days" class="form-input" placeholder="Delivery ETA" />
+                </div>
+                <div class="admin-ship-row">
+                  <strong>B2B / Bulk</strong>
+                  <input type="number" id="ship-bulk-rate" class="form-input" placeholder="Rate ₹" />
+                  <input type="text" id="ship-bulk-days" class="form-input" placeholder="Delivery ETA" />
+                </div>
+                <div style="display: flex; gap: 0.6rem; margin-top: 0.5rem;">
+                  <button type="submit" class="btn btn-primary">Save Store Settings</button>
+                  <button type="button" class="btn btn-outline" id="reset-settings-btn">Reset Defaults</button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- TAB 6: RAZORPAY & BACKUP -->
+        <section class="admin-panel" data-admin-panel="system">
+          <div class="admin-grid-2">
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Razorpay Gateway Health</h3>
+                <button type="button" class="btn btn-outline btn-sm" id="sys-recheck-rzp-btn">Re-Check</button>
+              </div>
+              <div id="sys-rzp-details" class="admin-sys-box">Checking `/api/razorpay/config`...</div>
+              <hr class="admin-hr" />
+              <h4 style="margin-bottom: 0.6rem;">Change Admin PIN</h4>
+              <form id="admin-pin-form" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <input type="password" id="new-admin-pin" class="form-input" placeholder="New PIN (4+ chars)" style="max-width: 220px;" required />
+                <button type="submit" class="btn btn-primary btn-sm">Update PIN</button>
+              </form>
+            </div>
+
+            <div class="admin-card">
+              <div class="admin-card__head">
+                <h3>Backup, Restore &amp; Reset</h3>
+              </div>
+              <p style="font-size: 0.86rem; color: var(--text-secondary);">
+                Export all local orders, catalog overrides, inquiries, and settings to a JSON backup file, or restore them on another browser.
+              </p>
+              <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1rem;">
+                <button type="button" class="btn btn-primary btn-sm" id="sys-export-json-btn">Download Full Backup (.json)</button>
+                <label class="btn btn-outline btn-sm" style="cursor: pointer;">
+                  Import Backup (.json)
+                  <input type="file" id="sys-import-json-input" accept="application/json" hidden />
+                </label>
+              </div>
+              <hr class="admin-hr" />
+              <button type="button" class="btn btn-outline btn-sm" id="sys-reset-all-btn" style="border-color: #DC2626; color: #DC2626;">Reset All Admin Overrides</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Admin Reusable Modal -->
+  <div class="modal-overlay" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="admin-modal-title" style="margin: 0;">Modal</h3>
+        <button type="button" class="circle-btn" id="admin-modal-close" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body" id="admin-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="admin-toast-stack" aria-live="polite"></div>
+
+  <script src="js/products.js"></script>
+  <script src="js/razorpay-config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

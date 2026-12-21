@@ -11,11 +11,12 @@
     if (document.body.dataset.page !== "shop") return;
 
     const params = new URLSearchParams(window.location.search);
+    const catalogMaxPrice = Math.max(7500, ...(window.ABIRAMI_PRODUCTS || []).map((p) => Number(p.price || 0)));
     const filterState = {
       category: params.get("category") || "all",
       color: "all",
       search: params.get("q") || "",
-      maxPrice: 7500,
+      maxPrice: catalogMaxPrice,
       sort: "featured",
       viewMode: params.get("view") === "expanded" ? "expanded" : "grouped"
     };
@@ -31,6 +32,13 @@
     const activeChipsEl = document.getElementById("active-filter-chips");
     const viewModeBtns = document.querySelectorAll("[data-view-mode]");
 
+    if (priceInput) {
+      priceInput.max = String(catalogMaxPrice);
+      priceInput.value = String(catalogMaxPrice);
+    }
+    if (priceDisplay) {
+      priceDisplay.textContent = `Up to ₹${catalogMaxPrice.toLocaleString("en-IN")}`;
+    }
     if (searchInput && filterState.search) searchInput.value = filterState.search;
     viewModeBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.viewMode === filterState.viewMode));
 
@@ -258,5 +266,26 @@
     renderCategoryFilters();
     renderColorFilters();
     applyFilters();
+
+    window.addEventListener("abirami:catalog-synced", () => {
+      const nextMax = Math.max(
+        7500,
+        ...(window.ABIRAMI_PRODUCTS || []).map((p) => Number(p.price || 0))
+      );
+      if (nextMax !== catalogMaxPrice) {
+        catalogMaxPrice = nextMax;
+        if (filterState.maxPrice >= 7500) filterState.maxPrice = catalogMaxPrice;
+        if (priceRangeInput) {
+          priceRangeInput.max = String(catalogMaxPrice);
+          priceRangeInput.value = String(filterState.maxPrice);
+        }
+        if (priceRangeDisplay) {
+          priceRangeDisplay.textContent = `Up to ₹${filterState.maxPrice.toLocaleString("en-IN")}`;
+        }
+      }
+      renderCategoryFilters();
+      renderColorFilters();
+      applyFilters();
+    });
   });
 })();

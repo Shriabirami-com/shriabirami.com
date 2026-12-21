@@ -1794,6 +1794,17 @@
       renderCart();
       updateHeaderBadges();
 
+      try {
+        fetch("/api/store/state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ scope: "public-order", order: orderRecord }),
+          keepalive: true
+        }).catch(() => {});
+      } catch {
+        // Ignore offline/local static server errors
+      }
+
       const notifyResult = await sendOrderOSNotification(orderRecord);
       renderOrderReceipt(body, orderRecord, notifyResult, rInfo);
     }
@@ -2437,12 +2448,149 @@
     selectLayer(0);
   }
 
+  function initWhyProductVideo() {
+    const stage = document.getElementById("why-video-stage");
+    if (!stage) return;
+
+    const demos = [
+      {
+        id: "switch-mcb-model",
+        status: "3000W • Instant Running",
+        kicker: "1L Instant Running • Dual Safety",
+        m1Label: "Water Temp",
+        m1Val: "26°C → 55°C",
+        m2Label: "Heat-Up",
+        m2Val: "< 10 Sec",
+        m3Label: "Protection",
+        m3Val: "65°C + MCB",
+        isWasher: false
+      },
+      {
+        id: "hot-star-3l",
+        status: "3000W / 4500W • 6.5 Bar",
+        kicker: "3L Storage Instant • High-Rise Ready",
+        m1Label: "Water Temp",
+        m1Val: "26°C → 62°C",
+        m2Label: "Pressure",
+        m2Val: "6.5 Bar",
+        m3Label: "Protection",
+        m3Val: "4-Level Safety",
+        isWasher: false
+      },
+      {
+        id: "bucket-20l",
+        status: "2000W • Standard 5A Plug",
+        kicker: "20L Portable Heated Bucket",
+        m1Label: "Bath Temp",
+        m1Val: "26°C → 58°C",
+        m2Label: "Capacity",
+        m2Val: "20 Litres",
+        m3Label: "Control",
+        m3Val: "Auto Cut-Off",
+        isWasher: false
+      },
+      {
+        id: "car-washer-wn5000",
+        status: "2000W • 160 Bar Jet",
+        kicker: "High-Pressure Cleaner • Self-Intake",
+        m1Label: "Jet Output",
+        m1Val: "160 Bar",
+        m2Label: "Flow Rate",
+        m2Val: "6 L / Min",
+        m3Label: "Trigger",
+        m3Val: "Auto-Stop",
+        isWasher: true
+      }
+    ];
+
+    const tabs = Array.from(stage.querySelectorAll(".why-video-tab"));
+    const statusEl = document.getElementById("why-vid-status");
+    const imgEl = document.getElementById("why-vid-img");
+    const skuEl = document.getElementById("why-vid-sku");
+    const catEl = document.getElementById("why-vid-cat");
+    const titleEl = document.getElementById("why-vid-title");
+    const m1LabelEl = document.getElementById("why-vid-m1-label");
+    const m1ValEl = document.getElementById("why-vid-m1-val");
+    const m2LabelEl = document.getElementById("why-vid-m2-label");
+    const m2ValEl = document.getElementById("why-vid-m2-val");
+    const m3LabelEl = document.getElementById("why-vid-m3-label");
+    const m3ValEl = document.getElementById("why-vid-m3-val");
+    const progressEl = document.getElementById("why-vid-progress");
+    const priceEl = document.getElementById("why-vid-price");
+    const ctaEl = document.getElementById("why-vid-cta");
+
+    let activeIdx = 0;
+    let progress = 0;
+    let userLocked = false;
+    let timerId = null;
+
+    function renderDemo(idx) {
+      activeIdx = idx;
+      const d = demos[idx];
+      if (!d) return;
+      const prod = findProductById(d.id);
+      const imgUrl = prod?.variants?.[0]?.image || "";
+
+      stage.classList.toggle("is-washer", Boolean(d.isWasher));
+      if (statusEl) statusEl.textContent = d.status;
+      if (imgEl && imgUrl) {
+        imgEl.src = imgUrl;
+        imgEl.alt = prod?.name || d.id;
+      }
+      if (skuEl) skuEl.textContent = prod?.sku || "";
+      if (catEl) catEl.textContent = d.kicker;
+      if (titleEl) titleEl.textContent = prod?.shortName || prod?.name || "";
+      if (m1LabelEl) m1LabelEl.textContent = d.m1Label;
+      if (m1ValEl) m1ValEl.textContent = d.m1Val;
+      if (m2LabelEl) m2LabelEl.textContent = d.m2Label;
+      if (m2ValEl) m2ValEl.textContent = d.m2Val;
+      if (m3LabelEl) m3LabelEl.textContent = d.m3Label;
+      if (m3ValEl) m3ValEl.textContent = d.m3Val;
+      if (priceEl && prod) priceEl.textContent = formatPrice(prod.price);
+
+      tabs.forEach((tab) => {
+        const match = tab.dataset.vidProduct === d.id;
+        tab.classList.toggle("is-active", match);
+        tab.setAttribute("aria-selected", match ? "true" : "false");
+      });
+
+      progress = 0;
+      if (progressEl) progressEl.style.width = "0%";
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => {
+        userLocked = true;
+        renderDemo(idx);
+      });
+    });
+
+    ctaEl?.addEventListener("click", () => {
+      const current = demos[activeIdx];
+      if (current) openQuickView(current.id, 0);
+    });
+
+    renderDemo(0);
+    timerId = window.setInterval(() => {
+      progress = Math.min(100, progress + 5);
+      if (progressEl) progressEl.style.width = `${progress}%`;
+      if (progress >= 100) {
+        if (!userLocked) {
+          renderDemo((activeIdx + 1) % demos.length);
+        } else {
+          progress = 0;
+        }
+      }
+    }, 300);
+  }
+
   function initHomePage() {
     if (document.body.dataset.page !== "home") return;
 
     initHeroBannerCarousel();
     initCategoryMarquee();
     initWhySafetyLab();
+    initWhyProductVideo();
 
     const spotlightIds = ["hot-star-3l", "switch-mcb-model", "bucket-20l", "car-washer-wn5000"];
     const spotlightProducts = spotlightIds.map((id) => findProductById(id)).filter(Boolean);
@@ -2659,6 +2807,15 @@
     renderCart();
     updateHeaderBadges();
     initHomePage();
+
+    window.addEventListener("abirami:catalog-synced", () => {
+      syncGlobalControls();
+      renderCart();
+      updateHeaderBadges();
+      if (document.body.dataset.page === "home") {
+        initCategoryMarquee();
+      }
+    });
   });
 
   window.AbiramiApp = {

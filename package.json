@@ -3,8 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Shri Abirami Enterprises static storefront with Vercel Functions for Razorpay payment integration",
+  "description": "Shri Abirami Enterprises static storefront with Vercel Functions for Razorpay payment integration and live cloud catalog sync",
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@vercel/blob": "^1.0.0"
   }
 }

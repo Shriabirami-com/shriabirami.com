@@ -900,3 +900,133 @@ window.getExpandedCatalogItems = function () {
   });
   return expanded;
 };
+
+/**
+ * Snapshot base catalog & site data so cloud sync can re-apply overrides cleanly.
+ */
+const __ABIRAMI_BASE_SITE = JSON.parse(JSON.stringify(window.ABIRAMI_SITE));
+const __ABIRAMI_BASE_CATEGORIES = JSON.parse(JSON.stringify(window.ABIRAMI_CATEGORIES));
+const __ABIRAMI_BASE_PRODUCTS = JSON.parse(JSON.stringify(window.ABIRAMI_PRODUCTS));
+
+/**
+ * Apply Admin Panel overrides (prices, stock, badges, custom products, custom categories, store settings)
+ * from localStorage onto window.ABIRAMI_*. Idempotent.
+ */
+window.applyAbiramiCatalogOverrides = function applyAbiramiCatalogOverrides() {
+  try {
+    // Reset to base snapshot before re-applying overrides
+    window.ABIRAMI_SITE = JSON.parse(JSON.stringify(__ABIRAMI_BASE_SITE));
+    window.ABIRAMI_CATEGORIES = JSON.parse(JSON.stringify(__ABIRAMI_BASE_CATEGORIES));
+    window.ABIRAMI_PRODUCTS = JSON.parse(JSON.stringify(__ABIRAMI_BASE_PRODUCTS));
+
+    const rawSettings = localStorage.getItem("abirami_admin_settings_v1");
+    if (rawSettings) {
+      const s = JSON.parse(rawSettings);
+      if (s.gstin) window.ABIRAMI_SITE.gstin = s.gstin;
+      if (s.contact) {
+        if (s.contact.email) window.ABIRAMI_SITE.contact.email = s.contact.email;
+        if (s.contact.whatsappNumber) window.ABIRAMI_SITE.contact.whatsappNumber = s.contact.whatsappNumber;
+        if (Array.isArray(s.contact.phones) && s.contact.phones.length) {
+          window.ABIRAMI_SITE.contact.phones = s.contact.phones;
+        }
+        if (s.contact.factoryAddress) window.ABIRAMI_SITE.contact.factoryAddress = s.contact.factoryAddress;
+      }
+      if (s.shippingRates) {
+        Object.keys(s.shippingRates).forEach((k) => {
+          if (window.ABIRAMI_SITE.shippingRates[k]) {
+            Object.assign(window.ABIRAMI_SITE.shippingRates[k], s.shippingRates[k]);
+          }
+        });
+      }
+    }
+
+    const rawCatalog = localStorage.getItem("abirami_admin_catalog_v1");
+    if (rawCatalog) {
+      const ov = JSON.parse(rawCatalog);
+      const hidden = new Set(Array.isArray(ov.hiddenIds) ? ov.hiddenIds : []);
+      const edits = ov.edits && typeof ov.edits === "object" ? ov.edits : {};
+      const customProducts = Array.isArray(ov.customProducts) ? ov.customProducts : [];
+      const customCategories = Array.isArray(ov.customCategories) ? ov.customCategories : [];
+
+      customCategories.forEach((cc) => {
+        if (cc && cc.id && cc.label && !window.ABIRAMI_CATEGORIES.some((c) => c.id === cc.id)) {
+          window.ABIRAMI_CATEGORIES.push({
+            id: cc.id,
+            label: cc.label,
+            count: 0,
+            description: cc.description || "Custom product category",
+            isCustom: true
+          });
+        }
+      });
+
+      for (let i = window.ABIRAMI_PRODUCTS.length - 1; i >= 0; i--) {
+        const p = window.ABIRAMI_PRODUCTS[i];
+        if (hidden.has(p.id)) {
+          window.ABIRAMI_PRODUCTS.splice(i, 1);
+          continue;
+        }
+        const patch = edits[p.id];
+        if (patch) {
+          if (typeof patch.price === "number" && patch.price > 0) {
+            p.price = patch.price;
+            if (Array.isArray(p.variants)) {
+              p.variants.forEach((v) => { v.price = patch.price; });
+            }
+          }
+          if (patch.name) p.name = patch.name;
+          if (patch.badge !== undefined) p.badge = patch.badge;
+          if (patch.stockStatus) p.stockStatus = patch.stockStatus;
+          if (typeof patch.stockQty === "number") p.stockQty = patch.stockQty;
+          if (typeof patch.featured === "boolean") p.featured = patch.featured;
+          if (patch.image && Array.isArray(p.variants) && p.variants[0]) {
+            p.variants[0].image = patch.image;
+          }
+        }
+      }
+
+      customProducts.forEach((cp) => {
+        if (cp && cp.id && !hidden.has(cp.id) && !window.ABIRAMI_PRODUCTS.some((p) => p.id === cp.id)) {
+          window.ABIRAMI_PRODUCTS.push(cp);
+        }
+      });
+    }
+  } catch {
+    // Ignore malformed localStorage overrides
+  }
+};
+
+window.syncAbiramiCloudCatalog = async function syncAbiramiCloudCatalog() {
+  try {
+    if (typeof fetch !== "function" || window.location.protocol === "file:") return;
+    const res = await fetch(`/api/store/state?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !data.ok || data.configured === false) return;
+
+    let changed = false;
+    if (data.catalog && typeof data.catalog === "object") {
+      const next = JSON.stringify(data.catalog);
+      if (localStorage.getItem("abirami_admin_catalog_v1") !== next) {
+        localStorage.setItem("abirami_admin_catalog_v1", next);
+        changed = true;
+      }
+    }
+    if (data.settings && typeof data.settings === "object") {
+      const nextS = JSON.stringify(data.settings);
+      if (localStorage.getItem("abirami_admin_settings_v1") !== nextS) {
+        localStorage.setItem("abirami_admin_settings_v1", nextS);
+        changed = true;
+      }
+    }
+    if (changed) {
+      window.applyAbiramiCatalogOverrides();
+      window.dispatchEvent(new CustomEvent("abirami:catalog-synced", { detail: data }));
+    }
+  } catch {
+    // Offline or local static server without /api
+  }
+};
+
+window.applyAbiramiCatalogOverrides();
+window.syncAbiramiCloudCatalog();
