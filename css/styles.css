@@ -895,6 +895,14 @@ ul {
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@media (max-width: 767px) {
+  .hero-banner-img {
+    height: clamp(215px, 56vw, 280px);
+    object-fit: cover;
+    object-position: center;
+  }
+}
+
 .hero-banner-card:hover .hero-banner-img {
   transform: scale(1.012);
 }
