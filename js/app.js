@@ -1323,7 +1323,10 @@
     let permission = Notification.permission;
     if (permission === "default") {
       try {
-        permission = await Notification.requestPermission();
+        permission = await Promise.race([
+          Notification.requestPermission(),
+          new Promise((resolve) => setTimeout(() => resolve("default"), 1800))
+        ]);
       } catch {
         return { sent: false, code: "error", message: "Could not request OS notification permission." };
       }
@@ -1508,10 +1511,20 @@
         ? payment.amountInr
         : orderRecord.subtotal;
 
+    const titleEl = document.getElementById("checkout-modal-title");
+    if (titleEl) {
+      titleEl.textContent = isVerifiedPaid ? "Payment Successful & Order Confirmed ✓" : "Order Placed Successfully ✓";
+    }
+
     body.innerHTML = `
       <div style="display: flex; flex-direction: column; gap: 0.9rem;">
-        <div style="${statusStyle} border-radius: var(--radius-sm); padding: 0.75rem 0.9rem; font-size: 0.84rem; font-weight: 600;">
-          ${notifyResult.sent ? "✓" : "ℹ"} ${escapeHtml(notifyResult.message)}
+        <div style="background: #ECFDF5; color: #065F46; border: 1px solid #6EE7B7; border-radius: var(--radius-sm); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.25rem;">
+          <strong style="font-size: 0.98rem;">✓ ${isVerifiedPaid ? "Payment Received & Order Placed!" : "Order Confirmed!"}</strong>
+          <span style="font-size: 0.82rem;">Order <strong>#${escapeHtml(orderRecord.orderRef)}</strong> has been received in our Coimbatore factory dashboard.</span>
+        </div>
+
+        <div style="${statusStyle} border-radius: var(--radius-sm); padding: 0.7rem 0.9rem; font-size: 0.82rem; font-weight: 600;">
+          ${notifyResult.sent ? "🔔" : "ℹ"} ${escapeHtml(notifyResult.message)}
         </div>
 
         ${
@@ -1541,8 +1554,9 @@
           ${shippingNote}
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-          <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-whatsapp">Send Order #${escapeHtml(orderRecord.orderRef)} to Shri Abirami WhatsApp</a>
+        <div style="display: flex; flex-direction: column; gap: 0.55rem;">
+          <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-whatsapp">Send Order #${escapeHtml(orderRecord.orderRef)} to Owner WhatsApp (+91 99944 50500)</a>
+          <a href="index.html" id="chk-go-home-btn" class="btn btn-primary" style="text-align: center;">Go to Home →</a>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
             <button type="button" id="chk-resend-os-btn" class="btn btn-outline btn-sm">Resend OS Alert</button>
             <button type="button" id="chk-print-btn" class="btn btn-outline btn-sm">Print Receipt</button>
@@ -1550,6 +1564,17 @@
         </div>
       </div>
     `;
+
+    openModal("checkout-modal");
+    body.scrollTop = 0;
+
+    document.getElementById("chk-go-home-btn")?.addEventListener("click", (e) => {
+      if (document.body.dataset.page === "home") {
+        e.preventDefault();
+        closeAllOverlays();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
 
     document.getElementById("chk-resend-os-btn")?.addEventListener("click", async () => {
       const res = await sendOrderOSNotification(orderRecord);
@@ -1735,6 +1760,7 @@
 
     async function finalizeOrder(info, orderRef, itemsSnapshot, snapshotTotals, paymentInfo) {
       const orderRecord = {
+        id: orderRef,
         orderRef,
         createdAt: new Date().toLocaleString("en-IN"),
         customer: info,
@@ -1752,7 +1778,7 @@
       updateHeaderBadges();
 
       try {
-        fetch("/api/store/state", {
+        await fetch("/api/store/state", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ scope: "public-order", order: orderRecord }),
@@ -1764,6 +1790,21 @@
 
       const notifyResult = await sendOrderOSNotification(orderRecord);
       renderOrderReceipt(body, orderRecord, notifyResult, rInfo);
+
+      // Automatically open WhatsApp message to owner number in a new tab without leaving the site
+      if (paymentInfo?.method === "whatsapp" || paymentInfo?.verified) {
+        const waUrl = `https://wa.me/${window.ABIRAMI_SITE.contact.whatsappNumber}?text=${buildWhatsAppOrderText(
+          orderRecord.customer,
+          orderRecord.orderRef,
+          orderRecord.items,
+          orderRecord.payment
+        )}`;
+        try {
+          window.open(waUrl, "_blank", "noopener");
+        } catch {
+          // Popup blocker fallback: user still has the prominent WhatsApp button inside the Success Popup
+        }
+      }
     }
 
     async function handleRazorpayFlow(info, itemsSnapshot, snapshotTotals) {
@@ -1796,7 +1837,13 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              items: itemsSnapshot.map((item) => ({ sku: item.sku, qty: item.qty, unitPrice: item.price })),
+              items: itemsSnapshot.map((item) => ({
+                sku: item.sku,
+                name: item.name,
+                color: item.color,
+                qty: item.qty,
+                unitPrice: item.price
+              })),
               region: state.region,
               buyerMode: state.buyerMode,
               customer: info
@@ -1870,7 +1917,17 @@
                   razorpay_order_id: rzpResponse.razorpay_order_id,
                   razorpay_payment_id: rzpResponse.razorpay_payment_id,
                   razorpay_signature: rzpResponse.razorpay_signature,
-                  receipt: serverOrder.receipt
+                  receipt: serverOrder.receipt,
+                  order: {
+                    id: serverOrder.receipt,
+                    orderRef: serverOrder.receipt,
+                    createdAt: new Date().toLocaleString("en-IN"),
+                    customer: info,
+                    regionLabel: rInfo.label,
+                    totalQty: snapshotTotals.totalQty,
+                    subtotal: snapshotTotals.subtotal,
+                    items: itemsSnapshot
+                  }
                 })
               });
 
@@ -2023,6 +2080,14 @@
 
       const itemsSnapshot = state.cart.map((item) => ({ ...item }));
       const snapshotTotals = { totalQty, subtotal };
+
+      if ("Notification" in window && window.isSecureContext && Notification.permission === "default") {
+        try {
+          Notification.requestPermission().catch(() => {});
+        } catch {
+          // Ignore synchronous permission errors
+        }
+      }
 
       if (getSelectedMethod() === "razorpay") {
         await handleRazorpayFlow(info, itemsSnapshot, snapshotTotals);

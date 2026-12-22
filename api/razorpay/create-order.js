@@ -5,6 +5,7 @@ import {
   getCorsHeaders,
   getRazorpayCredentials,
   loadDynamicCatalogPrices,
+  saveOrderToBlob,
   truncateNote
 } from "../../lib/razorpay/helpers.js";
 
@@ -124,6 +125,41 @@ export async function POST(request) {
         { status: responseStatus, headers }
       );
     }
+
+    const itemsForRecord = Array.isArray(payload?.items)
+      ? payload.items.map((it, idx) => ({
+          sku: calc.items[idx]?.sku || it.sku,
+          name: it.name || calc.items[idx]?.sku || "Product",
+          color: it.color || "Standard",
+          qty: calc.items[idx]?.qty || Number(it.qty || 1),
+          price: calc.items[idx]?.unitPriceInr || Number(it.unitPrice || 0)
+        }))
+      : [];
+
+    await saveOrderToBlob({
+      id: receipt,
+      orderRef: receipt,
+      createdAt: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+      customer: {
+        name: customerName,
+        phone: customerPhone,
+        email: customerEmail,
+        address: customerAddress,
+        gstin: customerGstin
+      },
+      regionLabel: calc.region,
+      totalQty: calc.totalUnits,
+      subtotal: calc.totalInr,
+      items: itemsForRecord,
+      payment: {
+        verified: false,
+        status: "awaiting_payment",
+        method: "razorpay",
+        razorpayOrderId: rzpData.id,
+        amountInr: calc.totalInr,
+        shippingInr: calc.shippingInr
+      }
+    });
 
     return Response.json(
       {

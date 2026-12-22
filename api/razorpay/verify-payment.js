@@ -3,6 +3,7 @@ import {
   buildBasicAuthHeader,
   getCorsHeaders,
   getRazorpayCredentials,
+  saveOrderToBlob,
   timingSafeHexEqual
 } from "../../lib/razorpay/helpers.js";
 
@@ -125,6 +126,23 @@ export async function POST(request) {
       paymentId
     });
   }
+
+  const orderSnapshot = payload?.order && typeof payload.order === "object" ? payload.order : {};
+  await saveOrderToBlob({
+    ...orderSnapshot,
+    id: receipt || orderId,
+    orderRef: receipt || orderSnapshot.orderRef || orderId,
+    createdAt: orderSnapshot.createdAt || new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+    payment: {
+      verified: true,
+      status: paymentDetails.status || "captured",
+      method: paymentDetails.method || "online",
+      paymentId,
+      razorpayOrderId: orderId,
+      amountInr: paymentDetails.amountInr ?? orderSnapshot.subtotal ?? null,
+      currency: paymentDetails.currency || "INR"
+    }
+  });
 
   return Response.json(
     {
