@@ -836,12 +836,6 @@ ul {
   padding: 0;
 }
 
-@media (min-width: 768px) {
-  .hero-banner-band {
-    padding: 0;
-  }
-}
-
 .hero-banner-container {
   width: 100%;
   max-width: none;
@@ -858,13 +852,6 @@ ul {
   border-radius: 0;
   box-shadow: none;
   border: 0;
-}
-
-@media (min-width: 768px) {
-  .hero-banner-card {
-    border-radius: 0;
-    box-shadow: none;
-  }
 }
 
 .hero-banner-slide {
@@ -896,9 +883,23 @@ ul {
 }
 
 @media (min-width: 768px) {
+  .hero-banner-band {
+    padding: 0;
+  }
+
+  .hero-banner-container {
+    max-width: none;
+    margin: 0;
+  }
+
+  .hero-banner-card {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
   .hero-banner-img {
     width: 100%;
-    height: clamp(280px, 32vw, 450px);
+    height: clamp(260px, 52vh, 460px);
     object-fit: cover;
     object-position: center center;
   }
