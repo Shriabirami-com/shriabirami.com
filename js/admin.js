@@ -461,6 +461,18 @@
     return "https://shriabirami.com/wp-content/uploads/2024/10/red-Switch-MCB.png";
   }
 
+  function openOrderImageModal(imgUrl, title) {
+    openAdminModal(title || "Product Image", `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:0.85rem;">
+        <div style="width:100%;max-height:70vh;display:flex;align-items:center;justify-content:center;background:#FFF;border:1px solid var(--border);border-radius:12px;padding:0.75rem;">
+          <img src="${esc(imgUrl)}" alt="${esc(title || "Product Image")}" style="max-width:100%;max-height:64vh;object-fit:contain;display:block;border-radius:8px;" />
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="ord-img-close-btn">Close</button>
+      </div>
+    `);
+    document.getElementById("ord-img-close-btn")?.addEventListener("click", closeAdminModal);
+  }
+
   function renderOrdersTable() {
     const wrap = document.getElementById("orders-table-wrap");
     if (!wrap) return;
@@ -514,7 +526,9 @@
               const imgUrl = findOrderItemImage(i);
               return `
                 <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.35rem;">
-                  <img src="${esc(imgUrl)}" alt="${esc(i.name || "Product")}" style="width:36px;height:36px;object-fit:contain;border-radius:6px;border:1px solid var(--border);background:#FFF;padding:2px;flex-shrink:0;" />
+                  <button type="button" data-zoom-img="${esc(imgUrl)}" data-zoom-title="${esc(i.name || "Product")}" title="View full image" style="background:none;border:0;padding:0;cursor:zoom-in;flex-shrink:0;">
+                    <img src="${esc(imgUrl)}" alt="${esc(i.name || "Product")}" style="width:36px;height:36px;object-fit:contain;border-radius:6px;border:1px solid var(--border);background:#FFF;padding:2px;display:block;" />
+                  </button>
                   <div style="line-height:1.25;">
                     <div style="font-weight:600;color:var(--text-main);">${esc(i.name)} × ${i.qty}</div>
                     <div style="font-size:0.7rem;color:var(--text-muted);">${esc(i.sku || "")}${i.color ? ` • ${esc(i.color)}` : ""}</div>
@@ -577,6 +591,10 @@
       });
     });
 
+    wrap.querySelectorAll("[data-zoom-img]").forEach((btn) => {
+      btn.addEventListener("click", () => openOrderImageModal(btn.dataset.zoomImg, btn.dataset.zoomTitle));
+    });
+
     wrap.querySelectorAll("[data-print-order]").forEach((btn) => {
       btn.addEventListener("click", () => openOrderBillPrintModal(btn.dataset.printOrder));
     });
@@ -623,7 +641,9 @@
               return `
               <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;font-size:0.83rem;padding:0.35rem 0;border-bottom:1px solid var(--border);">
                 <div style="display:flex;align-items:center;gap:0.55rem;">
-                  <img src="${esc(imgUrl)}" alt="${esc(i.name || "Product")}" style="width:40px;height:40px;object-fit:contain;border-radius:6px;border:1px solid var(--border);background:#FFF;padding:2px;flex-shrink:0;" />
+                  <button type="button" data-zoom-img="${esc(imgUrl)}" data-zoom-title="${esc(i.name || "Product")}" title="View full image" style="background:none;border:0;padding:0;cursor:zoom-in;flex-shrink:0;">
+                    <img src="${esc(imgUrl)}" alt="${esc(i.name || "Product")}" style="width:40px;height:40px;object-fit:contain;border-radius:6px;border:1px solid var(--border);background:#FFF;padding:2px;display:block;" />
+                  </button>
                   <span>${esc(i.name)} (${esc(i.color || "Standard")}) × ${i.qty}</span>
                 </div>
                 <strong>${inr(i.price * i.qty)}</strong>
@@ -650,6 +670,10 @@
         </form>
       </div>
     `);
+
+    document.getElementById("admin-modal-body")?.querySelectorAll("[data-zoom-img]").forEach((btn) => {
+      btn.addEventListener("click", () => openOrderImageModal(btn.dataset.zoomImg, btn.dataset.zoomTitle));
+    });
 
     document.getElementById("ord-detail-print-btn")?.addEventListener("click", () => {
       openOrderBillPrintModal(orderRef);
