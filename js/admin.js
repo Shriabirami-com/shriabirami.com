@@ -1121,7 +1121,14 @@
         custom.variants.forEach((v) => { v.price = patch.price; });
       }
     } else {
-      ov.edits[productId] = { ...(ov.edits[productId] || {}), ...patch };
+      const skus = Array.isArray(p?.variants) ? p.variants.map((v) => v.sku).filter(Boolean) : [];
+      if (p?.sku && !skus.includes(p.sku)) skus.push(p.sku);
+      ov.edits[productId] = {
+        ...(ov.edits[productId] || {}),
+        ...patch,
+        ...(p?.sku ? { sku: p.sku } : {}),
+        ...(skus.length ? { skus } : {})
+      };
     }
     saveCatalogOverrides(ov);
   }

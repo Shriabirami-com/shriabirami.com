@@ -1796,7 +1796,7 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              items: itemsSnapshot.map((item) => ({ sku: item.sku, qty: item.qty })),
+              items: itemsSnapshot.map((item) => ({ sku: item.sku, qty: item.qty, unitPrice: item.price })),
               region: state.region,
               buyerMode: state.buyerMode,
               customer: info

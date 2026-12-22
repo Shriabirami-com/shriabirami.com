@@ -4,6 +4,7 @@ import {
   generateReceipt,
   getCorsHeaders,
   getRazorpayCredentials,
+  loadDynamicCatalogPrices,
   truncateNote
 } from "../../lib/razorpay/helpers.js";
 
@@ -51,7 +52,8 @@ export async function POST(request) {
     );
   }
 
-  const calc = computeOrderTotal(payload?.items, payload?.region);
+  const dynamicPrices = await loadDynamicCatalogPrices();
+  const calc = computeOrderTotal(payload?.items, payload?.region, dynamicPrices);
   if (calc.error) {
     return Response.json({ ok: false, error: calc.error }, { status: 400, headers });
   }
