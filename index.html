@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body data-page="home">
@@ -75,18 +75,84 @@
     <section class="hero-banner-band" aria-label="Discover Shri Abirami Featured Appliances">
       <h1 class="sr-only">Shri Abirami – Water Heaters &amp; High Pressure Car Washers</h1>
       <div class="hero-banner-container">
-        <div class="hero-banner-card hero-banner-carousel" id="hero-banner-carousel" aria-label="Featured Abirami Banner">
+        <div class="hero-banner-card hero-banner-carousel" id="hero-banner-carousel" aria-label="Featured Abirami Banners" tabindex="0">
           <a href="shop.html" class="hero-banner-slide is-active" data-banner-slide="0" aria-label="Discover Abirami Water Heaters &amp; Car Washers - Shop Now">
-            <img
-              src="assets/images/hero-banner.jpg"
-              alt="Discover Abirami Water Heaters, Floating Heater &amp; High Pressure Car Washer"
-              class="hero-banner-img"
-              width="1024"
-              height="475"
-              fetchpriority="high"
-              decoding="async"
-            />
+            <picture>
+              <source media="(min-width: 768px)" srcset="assets/images/desktop/slide-5-discover.png" />
+              <img
+                src="assets/images/mobile/slide-1-mcb.png"
+                alt="Discover Abirami Water Heaters &amp; Appliances"
+                class="hero-banner-img"
+                width="2206"
+                height="713"
+                fetchpriority="high"
+                decoding="async"
+              />
+            </picture>
           </a>
+          <a href="shop.html?category=car-washer" class="hero-banner-slide" data-banner-slide="1" aria-label="Abirami WN-5000 High-Pressure Car Washer 160 Bar 2000W">
+            <picture>
+              <source media="(min-width: 768px)" srcset="assets/images/desktop/slide-2-washer.png" />
+              <img
+                src="assets/images/mobile/slide-2-washer.png"
+                alt="Abirami High-Pressure Car Washer WN-5000 160 bar 2000W"
+                class="hero-banner-img"
+                width="2243"
+                height="701"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
+          </a>
+          <a href="shop.html?category=instant-water-heater" class="hero-banner-slide" data-banner-slide="2" aria-label="Abirami Hot Star 3L Four Layers of Safety">
+            <picture>
+              <source media="(min-width: 768px)" srcset="assets/images/desktop/slide-3-hotstar3l.png" />
+              <img
+                src="assets/images/mobile/slide-3-hotstar3l.png"
+                alt="Abirami Hot Star 3L - Four Layers of Safety"
+                class="hero-banner-img"
+                width="2243"
+                height="701"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
+          </a>
+          <a href="shop.html" class="hero-banner-slide" data-banner-slide="3" aria-label="Find your Abirami heater - Hot Star 1L, MCB 1L, Hot Star 3L">
+            <picture>
+              <source media="(min-width: 768px)" srcset="assets/images/desktop/slide-4-lineup.png" />
+              <img
+                src="assets/images/mobile/slide-4-lineup.jpg"
+                alt="Find your Abirami heater - Hot Star 1L, MCB 1L, Hot Star 3L"
+                class="hero-banner-img"
+                width="2243"
+                height="701"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
+          </a>
+          <a href="shop.html?category=switch-mcb-model" class="hero-banner-slide" data-banner-slide="4" aria-label="Abirami Hot Water in Seconds - 1L Instant Water Heater with built-in MCB">
+            <picture>
+              <source media="(min-width: 768px)" srcset="assets/images/desktop/slide-1-mcb.png" />
+              <img
+                src="assets/images/mobile/slide-5-discover.png"
+                alt="Abirami Hot Water in Seconds - 1L Instant Water Heater with built-in MCB"
+                class="hero-banner-img"
+                width="2243"
+                height="701"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
+          </a>
+        </div>
+        <div class="hero-banner-dots" role="tablist" aria-label="Banner slide selector">
+          <button type="button" class="hero-banner-dot is-active" data-banner-dot="0" role="tab" aria-selected="true" aria-label="Slide 1"><span></span></button>
+          <button type="button" class="hero-banner-dot" data-banner-dot="1" role="tab" aria-selected="false" aria-label="Slide 2"><span></span></button>
+          <button type="button" class="hero-banner-dot" data-banner-dot="2" role="tab" aria-selected="false" aria-label="Slide 3"><span></span></button>
+          <button type="button" class="hero-banner-dot" data-banner-dot="3" role="tab" aria-selected="false" aria-label="Slide 4"><span></span></button>
+          <button type="button" class="hero-banner-dot" data-banner-dot="4" role="tab" aria-selected="false" aria-label="Slide 5"><span></span></button>
         </div>
       </div>
     </section>
@@ -128,21 +194,27 @@
             <article class="why-feature-item">
               <div class="why-feature-head">
                 <span class="why-feature-icon" aria-hidden="true">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="m4.93 19.07 2.83-2.83"/><path d="m16.24 7.76 2.83-2.83"/></svg>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="m4.93 19.07 2.83-2.83"/><path d="m16.24 7.76 2.83-2.83"/></svg>
                 </span>
-                <h3>Instant Heating in Seconds</h3>
+                <div>
+                  <span class="why-feature-kicker">3–10 Seconds</span>
+                  <h3>Instant Heating in Seconds</h3>
+                </div>
               </div>
-              <p>3000W ISI pure copper heating elements deliver piping hot water in 3–10 seconds on demand—no 20-minute storage tank wait.</p>
+              <p>3000W ISI pure copper heating elements deliver piping hot water on demand—no 20-minute storage tank wait.</p>
             </article>
 
             <article class="why-feature-item">
               <div class="why-feature-head">
                 <span class="why-feature-icon" aria-hidden="true">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                 </span>
-                <h3>Safe &amp; Reliable Performance</h3>
+                <div>
+                  <span class="why-feature-kicker">4-Layer Shield</span>
+                  <h3>Safe &amp; Reliable Performance</h3>
+                </div>
               </div>
-              <p>Built with shockproof ABS housing, 65°C thermal auto cut-off, built-in MCB surge protection, and 6.5 Bar pressure safety.</p>
+              <p>Shockproof ABS housing, 65°C thermal auto cut-off, built-in MCB surge protection, and 6.5 Bar pressure safety.</p>
             </article>
           </div>
 
@@ -156,11 +228,15 @@
                 playsinline
                 controls
                 preload="metadata"
-                poster="assets/images/banner-why-abirami.jpg"
+                poster="assets/images/desktop/slide-1-mcb.png"
                 aria-label="Shri Abirami Switch &amp; MCB Instant Water Heater feature video"
               >
                 <source src="assets/videos/abirami-why-video.mp4" type="video/mp4" />
               </video>
+            </div>
+            <div class="why-video-caption">
+              <span class="why-video-caption__dot" aria-hidden="true"></span>
+              <span>Coimbatore Factory Demo • Abirami Instant Water Heater</span>
             </div>
           </div>
 
@@ -168,21 +244,27 @@
             <article class="why-feature-item">
               <div class="why-feature-head">
                 <span class="why-feature-icon" aria-hidden="true">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M13 7l-4 5h4l-1 5 4-5h-4l1-5z"/></svg>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M13 7l-4 5h4l-1 5 4-5h-4l1-5z"/></svg>
                 </span>
-                <h3>Energy Efficient &amp; Cost Savings</h3>
+                <div>
+                  <span class="why-feature-kicker">Zero Standby Loss</span>
+                  <h3>Energy Efficient &amp; Cost Savings</h3>
+                </div>
               </div>
-              <p>Heats only the water you use with automatic capillary thermostat control—eliminating standby heat waste and lowering monthly bills.</p>
+              <p>Heats only the water you use with automatic capillary thermostat control—cutting idle power waste and lowering bills.</p>
             </article>
 
             <article class="why-feature-item">
               <div class="why-feature-head">
                 <span class="why-feature-icon" aria-hidden="true">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><path d="M9.5 14.5a3.5 3.5 0 0 0 5 0"/></svg>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><path d="M9.5 14.5a3.5 3.5 0 0 0 5 0"/></svg>
                 </span>
-                <h3>Rust Proof &amp; Durable Design</h3>
+                <div>
+                  <span class="why-feature-kicker">304 SS + Copper</span>
+                  <h3>Rust Proof &amp; Durable Design</h3>
+                </div>
               </div>
-              <p>304-grade stainless steel inner tanks, unbreakable ABS bodies, and nickel-coated copper coils resist hard-water scale and rust.</p>
+              <p>304-grade stainless steel inner tanks, unbreakable ABS bodies, and nickel-coated copper coils resist hard-water scale.</p>
             </article>
           </div>
         </div>
@@ -240,33 +322,198 @@
           </div>
         </div>
 
-        <!-- Customer Reviews Strip -->
-        <div class="why-reviews-strip" aria-label="Verified Customer Reviews">
-          <article class="why-review-card">
-            <div class="why-review-card__name">Senthil Kumar M</div>
-            <div class="why-review-card__stars" aria-label="5 out of 5 stars">★★★★★</div>
-            <p>Good product quality and fast delivery to Chennai. All installation nipples and inlet hose were included inside the box.</p>
-          </article>
-          <article class="why-review-card">
-            <div class="why-review-card__name">Vignesh RJ</div>
-            <div class="why-review-card__stars" aria-label="5 out of 5 stars">★★★★★</div>
-            <p>Using the Switch &amp; MCB 1L model for over 3 years without any issue. Heats water in seconds even in peak winter.</p>
-          </article>
-          <article class="why-review-card">
-            <div class="why-review-card__name">Karthikeyan S</div>
-            <div class="why-review-card__stars" aria-label="5 out of 5 stars">★★★★★</div>
-            <p>Shri Abirami support is very helpful. Ordered spare thermostat and coil directly from their Coimbatore team and got it quickly.</p>
-          </article>
-          <article class="why-review-card">
-            <div class="why-review-card__name">Priya Darshini</div>
-            <div class="why-review-card__stars" aria-label="5 out of 5 stars">★★★★★</div>
-            <p>Compact Hot Star 3L fits neatly in our apartment bathroom. Auto cut-off works reliably and saves electricity compared to big tanks.</p>
-          </article>
-          <article class="why-review-card">
-            <div class="why-review-card__name">Aravindhan P</div>
-            <div class="why-review-card__stars" aria-label="5 out of 5 stars">★★★★★</div>
-            <p>Value for money and sturdy shockproof body. Bought the 20L bucket heater for my parents—very easy to plug into a 5A socket.</p>
-          </article>
+        <!-- Customer Reviews Strip (Right-to-Left Marquee) -->
+        <div class="why-reviews-marquee" aria-label="Verified Customer Reviews">
+          <div class="why-reviews-track">
+            <article class="why-review-card">
+              <div class="why-review-card__name">Senthil Kumar M</div>
+              <div class="why-review-card__stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <p>Good product quality and fast delivery to Chennai. All installation nipples and inlet hose were included inside the box.</p>
+            </article>
+            <article class="why-review-card">
+              <div class="why-review-card__name">Vignesh RJ</div>
+              <div class="why-review-card__stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <p>Using the Switch &amp; MCB 1L model for over 3 years without any issue. Heats water in seconds even in peak winter.</p>
+            </article>
+            <article class="why-review-card">
+              <div class="why-review-card__name">Karthikeyan S</div>
+              <div class="why-review-card__stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <p>Shri Abirami support is very helpful. Ordered spare thermostat and coil directly from their Coimbatore team and got it quickly.</p>
+            </article>
+            <article class="why-review-card">
+              <div class="why-review-card__name">Priya Darshini</div>
+              <div class="why-review-card__stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <p>Compact Hot Star 3L fits neatly in our apartment bathroom. Auto cut-off works reliably and saves electricity compared to big tanks.</p>
+            </article>
+            <article class="why-review-card">
+              <div class="why-review-card__name">Aravindhan P</div>
+              <div class="why-review-card__stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <p>Value for money and sturdy shockproof body. Bought the 20L bucket heater for my parents—very easy to plug into a 5A socket.</p>
+            </article>
+            <!-- Duplicate set for seamless right-to-left loop -->
+            <article class="why-review-card" aria-hidden="true">
+              <div class="why-review-card__name">Senthil Kumar M</div>
+              <div class="why-review-card__stars">★★★★★</div>
+              <p>Good product quality and fast delivery to Chennai. All installation nipples and inlet hose were included inside the box.</p>
+            </article>
+            <article class="why-review-card" aria-hidden="true">
+              <div class="why-review-card__name">Vignesh RJ</div>
+              <div class="why-review-card__stars">★★★★★</div>
+              <p>Using the Switch &amp; MCB 1L model for over 3 years without any issue. Heats water in seconds even in peak winter.</p>
+            </article>
+            <article class="why-review-card" aria-hidden="true">
+              <div class="why-review-card__name">Karthikeyan S</div>
+              <div class="why-review-card__stars">★★★★★</div>
+              <p>Shri Abirami support is very helpful. Ordered spare thermostat and coil directly from their Coimbatore team and got it quickly.</p>
+            </article>
+            <article class="why-review-card" aria-hidden="true">
+              <div class="why-review-card__name">Priya Darshini</div>
+              <div class="why-review-card__stars">★★★★★</div>
+              <p>Compact Hot Star 3L fits neatly in our apartment bathroom. Auto cut-off works reliably and saves electricity compared to big tanks.</p>
+            </article>
+            <article class="why-review-card" aria-hidden="true">
+              <div class="why-review-card__name">Aravindhan P</div>
+              <div class="why-review-card__stars">★★★★★</div>
+              <p>Value for money and sturdy shockproof body. Bought the 20L bucket heater for my parents—very easy to plug into a 5A socket.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Customer Reviews & Videos of Brand (Horizontal Right-to-Left Marquee on Desktop & Mobile) -->
+    <section class="section video-showcase-section" id="product-videos">
+      <div class="container">
+        <div class="why-head--centered">
+          <span class="why-pill-tag">CUSTOMER REVIEWS &amp; BRAND REELS</span>
+          <h2 class="why-hero-heading">
+            CUSTOMER REVIEWS &amp; <span class="why-hero-heading__accent">VIDEOS OF BRAND</span>
+          </h2>
+        </div>
+
+        <div class="video-marquee" aria-label="Scrolling customer reviews and brand videos">
+          <div class="video-marquee-track">
+            <article class="video-reel-card video-reel-card--only">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <video autoplay loop muted playsinline controls preload="metadata" poster="assets/images/desktop/slide-1-mcb.png" aria-label="Abirami Instant Water Heater Customer &amp; Brand Video 1">
+                  <source src="assets/videos/demo-1.mp4" type="video/mp4" />
+                </video>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <iframe
+                  src="https://www.instagram.com/reel/DgAXoGrglW7/embed/"
+                  title="Shri Abirami Instagram Reel 1"
+                  loading="lazy"
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowfullscreen
+                ></iframe>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <video autoplay loop muted playsinline controls preload="metadata" poster="assets/images/desktop/slide-4-lineup.png" aria-label="Abirami Instant Water Heater Customer &amp; Brand Video 2">
+                  <source src="assets/videos/demo-2.mp4" type="video/mp4" />
+                </video>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <iframe
+                  src="https://www.instagram.com/reel/Df1hgSFTaVQ/embed/"
+                  title="Shri Abirami Instagram Reel 2"
+                  loading="lazy"
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowfullscreen
+                ></iframe>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <video autoplay loop muted playsinline controls preload="metadata" poster="assets/images/desktop/slide-3-hotstar3l.png" aria-label="Abirami Instant Water Heater Customer &amp; Brand Video 3">
+                  <source src="assets/videos/abirami-why-video.mp4" type="video/mp4" />
+                </video>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <iframe
+                  src="https://www.instagram.com/reel/DUPuy-3k4vO/embed/"
+                  title="Shri Abirami Instagram Reel 3"
+                  loading="lazy"
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowfullscreen
+                ></iframe>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <iframe
+                  src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Fshare%2Fr%2F18yk3tRfqz%2F&show_text=false&width=320"
+                  title="Shri Abirami Facebook Video Reel"
+                  loading="lazy"
+                  allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                  allowfullscreen
+                ></iframe>
+              </div>
+            </article>
+
+            <!-- Duplicate set for continuous right-to-left loop -->
+            <article class="video-reel-card video-reel-card--only" aria-hidden="true">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <video autoplay loop muted playsinline controls preload="metadata" poster="assets/images/desktop/slide-1-mcb.png">
+                  <source src="assets/videos/demo-1.mp4" type="video/mp4" />
+                </video>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only" aria-hidden="true">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <iframe src="https://www.instagram.com/reel/DgAXoGrglW7/embed/" title="Shri Abirami Instagram Reel 1" loading="lazy" allowfullscreen></iframe>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only" aria-hidden="true">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <video autoplay loop muted playsinline controls preload="metadata" poster="assets/images/desktop/slide-4-lineup.png">
+                  <source src="assets/videos/demo-2.mp4" type="video/mp4" />
+                </video>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only" aria-hidden="true">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <iframe src="https://www.instagram.com/reel/Df1hgSFTaVQ/embed/" title="Shri Abirami Instagram Reel 2" loading="lazy" allowfullscreen></iframe>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only" aria-hidden="true">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <video autoplay loop muted playsinline controls preload="metadata" poster="assets/images/desktop/slide-3-hotstar3l.png">
+                  <source src="assets/videos/abirami-why-video.mp4" type="video/mp4" />
+                </video>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only" aria-hidden="true">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <iframe src="https://www.instagram.com/reel/DUPuy-3k4vO/embed/" title="Shri Abirami Instagram Reel 3" loading="lazy" allowfullscreen></iframe>
+              </div>
+            </article>
+
+            <article class="video-reel-card video-reel-card--only" aria-hidden="true">
+              <div class="video-reel-card__media video-reel-card__media--reel">
+                <iframe src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Fshare%2Fr%2F18yk3tRfqz%2F&show_text=false&width=320" title="Shri Abirami Facebook Video Reel" loading="lazy" allowfullscreen></iframe>
+              </div>
+            </article>
+          </div>
         </div>
       </div>
     </section>

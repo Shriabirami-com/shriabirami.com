@@ -820,7 +820,6 @@
           </div>
         </div>
         <div class="rotator-shadow"></div>
-        ${enableRotator ? '<span class="rotator-pill" data-rotator-angle title="Drag horizontally to rotate 360°">↻ 360°</span>' : ""}
       </div>
       <div class="product-card__body">
         <div class="product-card__meta">
@@ -904,9 +903,6 @@
     });
 
     const cardStage = card.querySelector("[data-card-stage]");
-    if (enableRotator) {
-      attach360Rotator(cardStage, { frames: product.gallery?.length ? product.gallery : [activeVariant.image] });
-    }
 
     card.querySelectorAll("[data-open-qv]").forEach((el) => {
       el.addEventListener("click", (e) => {
@@ -1016,18 +1012,6 @@
               </div>
             </div>
             <div class="rotator-shadow"></div>
-            <span class="rotator-pill" id="qv-rotator-angle">↻ 360°</span>
-          </div>
-          <div class="rotator-controls">
-            <div class="rotator-controls__row">
-              <span style="font-size: 0.76rem; font-weight: 700; color: var(--bg-espresso);">Touch &amp; Drag 360° View</span>
-              <div class="rotator-controls__btns">
-                <button type="button" class="rotator-btn" id="qv-auto-spin-btn">Auto 360°</button>
-                <button type="button" class="rotator-btn" id="qv-tilt-btn">Screen Tilt</button>
-                <button type="button" class="rotator-btn" id="qv-reset-angle-btn">Reset</button>
-              </div>
-            </div>
-            <input type="range" id="qv-angle-slider" min="0" max="360" value="0" aria-label="Rotate product 360 degrees" style="width: 100%; accent-color: var(--brand-primary);" />
           </div>
           <div class="qv-thumbs">
             ${gallery
@@ -1111,32 +1095,6 @@
       activeQuickViewCleanup = null;
     }
 
-    const qvRotator = attach360Rotator(document.getElementById("qv-stage"), {
-      frames: gallery.length ? gallery : [variant.image],
-      angleEl: document.getElementById("qv-rotator-angle"),
-      sliderEl: document.getElementById("qv-angle-slider"),
-      lockHorizontal: true,
-      onAutoChange: (isOn) => {
-        document.getElementById("qv-auto-spin-btn")?.classList.toggle("is-active", isOn);
-      },
-      onTiltChange: (isOn) => {
-        document.getElementById("qv-tilt-btn")?.classList.toggle("is-active", isOn);
-      }
-    });
-
-    if (qvRotator) {
-      activeQuickViewCleanup = qvRotator.cleanup;
-      document.getElementById("qv-auto-spin-btn")?.addEventListener("click", () => {
-        qvRotator.setAutoSpin(!qvRotator.getAutoSpin());
-      });
-      document.getElementById("qv-tilt-btn")?.addEventListener("click", () => {
-        qvRotator.toggleTilt();
-      });
-      document.getElementById("qv-reset-angle-btn")?.addEventListener("click", () => {
-        qvRotator.resetAngle();
-      });
-    }
-
     body.querySelectorAll("[data-qv-thumb]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const mainImg = document.getElementById("qv-main-img");
@@ -1144,7 +1102,6 @@
           delete mainImg.dataset.fallbackApplied;
           mainImg.src = btn.dataset.qvThumb;
         }
-        qvRotator?.resetAngle();
         body.querySelectorAll(".qv-thumb").forEach((t) => t.classList.remove("is-active"));
         btn.classList.add("is-active");
       });
