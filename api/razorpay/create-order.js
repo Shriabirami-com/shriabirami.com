@@ -131,6 +131,7 @@ export async function POST(request) {
           sku: calc.items[idx]?.sku || it.sku,
           name: it.name || calc.items[idx]?.sku || "Product",
           color: it.color || "Standard",
+          image: typeof it.image === "string" ? it.image : "",
           qty: calc.items[idx]?.qty || Number(it.qty || 1),
           price: calc.items[idx]?.unitPriceInr || Number(it.unitPrice || 0)
         }))

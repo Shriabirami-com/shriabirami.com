@@ -1841,6 +1841,7 @@
                 sku: item.sku,
                 name: item.name,
                 color: item.color,
+                image: item.image || "",
                 qty: item.qty,
                 unitPrice: item.price
               })),

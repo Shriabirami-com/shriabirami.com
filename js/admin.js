@@ -441,6 +441,26 @@
   /* ========================================================================
      2. Orders & Payments Manager
      ======================================================================== */
+  function findOrderItemImage(item) {
+    if (item && typeof item.image === "string" && item.image.trim()) return item.image.trim();
+    const products = window.ABIRAMI_PRODUCTS || [];
+    const sku = String(item?.sku || "").trim().toLowerCase();
+    const name = String(item?.name || "").trim().toLowerCase();
+    for (const p of products) {
+      if (sku && String(p.sku || "").trim().toLowerCase() === sku) {
+        return p.variants?.[0]?.image || p.image || "";
+      }
+      if (Array.isArray(p.variants)) {
+        const vMatch = p.variants.find((v) => sku && String(v.sku || "").trim().toLowerCase() === sku);
+        if (vMatch?.image) return vMatch.image;
+      }
+      if (name && (String(p.name || "").trim().toLowerCase() === name || String(p.shortName || "").trim().toLowerCase() === name)) {
+        return p.variants?.[0]?.image || p.image || "";
+      }
+    }
+    return "https://shriabirami.com/wp-content/uploads/2024/10/red-Switch-MCB.png";
+  }
+
   function renderOrdersTable() {
     const wrap = document.getElementById("orders-table-wrap");
     if (!wrap) return;
@@ -490,7 +510,18 @@
             const isPaid = Boolean(o.payment && o.payment.verified);
             const curStatus = o.fulfillmentStatus || (isPaid ? "Confirmed" : "Pending");
             const amt = (o.payment && o.payment.amountInr) || o.subtotal;
-            const itemSummary = (o.items || []).map((i) => `${i.name} × ${i.qty}`).join(", ");
+            const itemsHtml = (o.items || []).map((i) => {
+              const imgUrl = findOrderItemImage(i);
+              return `
+                <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.35rem;">
+                  <img src="${esc(imgUrl)}" alt="${esc(i.name || "Product")}" style="width:36px;height:36px;object-fit:contain;border-radius:6px;border:1px solid var(--border);background:#FFF;padding:2px;flex-shrink:0;" />
+                  <div style="line-height:1.25;">
+                    <div style="font-weight:600;color:var(--text-main);">${esc(i.name)} × ${i.qty}</div>
+                    <div style="font-size:0.7rem;color:var(--text-muted);">${esc(i.sku || "")}${i.color ? ` • ${esc(i.color)}` : ""}</div>
+                  </div>
+                </div>
+              `;
+            }).join("");
             return `
               <tr>
                 <td>
@@ -503,7 +534,7 @@
                   <div style="font-size:0.75rem;color:var(--text-secondary);">${esc(o.customer?.phone || "")}</div>
                   <div style="font-size:0.72rem;color:var(--text-muted);">${esc(o.regionLabel || "")}</div>
                 </td>
-                <td style="max-width:220px;font-size:0.78rem;">${esc(itemSummary)}</td>
+                <td style="min-width:200px;max-width:260px;font-size:0.78rem;">${itemsHtml || "—"}</td>
                 <td>
                   <strong>${inr(amt)}</strong>
                   <div style="margin-top:0.2rem;">
@@ -587,12 +618,18 @@
         <div>
           <strong style="font-size:0.86rem;">Order Items</strong>
           <div style="margin-top:0.35rem;border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.8rem;">
-            ${(o.items || []).map((i) => `
-              <div style="display:flex;justify-content:space-between;font-size:0.83rem;padding:0.25rem 0;border-bottom:1px solid var(--border);">
-                <span>${esc(i.name)} (${esc(i.color || "Standard")}) × ${i.qty}</span>
+            ${(o.items || []).map((i) => {
+              const imgUrl = findOrderItemImage(i);
+              return `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;font-size:0.83rem;padding:0.35rem 0;border-bottom:1px solid var(--border);">
+                <div style="display:flex;align-items:center;gap:0.55rem;">
+                  <img src="${esc(imgUrl)}" alt="${esc(i.name || "Product")}" style="width:40px;height:40px;object-fit:contain;border-radius:6px;border:1px solid var(--border);background:#FFF;padding:2px;flex-shrink:0;" />
+                  <span>${esc(i.name)} (${esc(i.color || "Standard")}) × ${i.qty}</span>
+                </div>
                 <strong>${inr(i.price * i.qty)}</strong>
               </div>
-            `).join("")}
+              `;
+            }).join("")}
             <div style="display:flex;justify-content:space-between;padding-top:0.45rem;font-weight:800;">
               <span>Total</span>
               <span style="color:var(--brand-primary);">${inr(amt)}</span>

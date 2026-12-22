@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { list, put } from "@vercel/blob";
-import { getCorsHeaders } from "../../lib/razorpay/helpers.js";
+import { buildBasicAuthHeader, getCorsHeaders, getRazorpayCredentials } from "../../lib/razorpay/helpers.js";
 
 const PUBLIC_BLOB_PATH = "abirami-store/public-state.json";
 const DEFAULT_ADMIN_PIN = "1996";
@@ -41,6 +41,71 @@ function sanitizePublicSettings(settings) {
   return copy;
 }
 
+async function reconcilePendingRazorpayOrders(adminState, adminPath, token) {
+  const creds = getRazorpayCredentials();
+  const orders = Array.isArray(adminState?.orders) ? adminState.orders : [];
+  if (!creds || orders.length === 0) return orders;
+
+  const pendingTargets = orders
+    .filter((o) => o && !o.payment?.verified && o.payment?.razorpayOrderId)
+    .slice(0, 15);
+  if (pendingTargets.length === 0) return orders;
+
+  const authHeader = buildBasicAuthHeader(creds.keyId, creds.keySecret);
+  let mutated = false;
+
+  await Promise.all(
+    pendingTargets.map(async (order) => {
+      try {
+        const rzpOrderId = String(order.payment.razorpayOrderId || "").trim();
+        if (!rzpOrderId) return;
+        const res = await fetch(
+          `https://api.razorpay.com/v1/orders/${encodeURIComponent(rzpOrderId)}/payments`,
+          { method: "GET", headers: { Authorization: authHeader } }
+        );
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        const payments = Array.isArray(data?.items) ? data.items : [];
+        const paid = payments.find((p) => p && (p.status === "captured" || p.status === "authorized"));
+        if (!paid) return;
+
+        order.payment = {
+          ...(order.payment || {}),
+          verified: true,
+          status: paid.status || "captured",
+          paymentId: paid.id || order.payment.paymentId || "",
+          method: paid.method || order.payment.method || "online",
+          amountInr: typeof paid.amount === "number" ? paid.amount / 100 : order.payment.amountInr
+        };
+        if (!order.fulfillmentStatus || order.fulfillmentStatus === "Pending") {
+          order.fulfillmentStatus = "Confirmed";
+        }
+        mutated = true;
+      } catch {
+        // Ignore transient Razorpay API errors during reconciliation
+      }
+    })
+  );
+
+  if (mutated) {
+    try {
+      await writeBlobJson(
+        adminPath,
+        {
+          ...adminState,
+          orders,
+          updatedAt: new Date().toISOString()
+        },
+        token
+      );
+    } catch {
+      // Ignore write error; still return reconciled orders to Admin UI
+    }
+  }
+
+  return orders;
+}
+
 export async function OPTIONS(request) {
   return new Response(null, { status: 204, headers: getCorsHeaders(request) });
 }
@@ -75,13 +140,17 @@ export async function GET(request) {
         return Response.json({ ok: false, error: "Invalid Admin PIN." }, { status: 401, headers });
       }
 
+      const reconciledOrders = Array.isArray(adminState.orders)
+        ? await reconcilePendingRazorpayOrders(adminState, adminPath, token)
+        : null;
+
       return Response.json(
         {
           ok: true,
           configured: true,
           catalog: publicState.catalog || null,
           settings: publicState.settings || null,
-          orders: Array.isArray(adminState.orders) ? adminState.orders : null,
+          orders: reconciledOrders,
           inquiries: Array.isArray(adminState.inquiries) ? adminState.inquiries : null,
           updatedAt: publicState.updatedAt || adminState.updatedAt || null
         },
