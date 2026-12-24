@@ -710,7 +710,7 @@
       </div>
       <div style="display: grid; grid-template-columns: 1fr; gap: 0.5rem;">
         <button type="button" id="open-checkout-modal-btn" class="btn btn-primary">Pay Online (Razorpay) / Checkout</button>
-        <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-whatsapp">Order via WhatsApp (${totalQty} items)</a>
+        <button type="button" id="open-cod-checkout-btn" class="btn btn-outline">Cash on Delivery (Pay ₹149 Advance)</button>
       </div>
     `;
   }
@@ -2787,10 +2787,18 @@
       const inc = e.target.closest("[data-cart-inc]");
       const del = e.target.closest("[data-cart-del]");
       const chk = e.target.closest("#open-checkout-modal-btn");
+      const codChk = e.target.closest("#open-cod-checkout-btn");
       if (dec) updateCartQty(dec.dataset.cartDec, -1);
       if (inc) updateCartQty(inc.dataset.cartInc, 1);
       if (del) removeCartItem(del.dataset.cartDel);
-      if (chk) openCheckoutModal();
+      if (chk) {
+        state.checkoutDraft.paymentMethod = "razorpay";
+        openCheckoutModal();
+      }
+      if (codChk) {
+        state.checkoutDraft.paymentMethod = "cod_149";
+        openCheckoutModal();
+      }
     });
   }
 

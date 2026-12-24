@@ -698,9 +698,11 @@
     if (!o) return;
 
     const site = window.ABIRAMI_SITE;
+    const savedSettings = loadJson(KEYS.SETTINGS, {});
+    const defaultGstPct = typeof savedSettings?.gstPercent === "number" ? savedSettings.gstPercent : 18;
     const logoUrl = site.assets?.logoHeader || "https://shriabirami.com/wp-content/uploads/2023/10/cropped-abi-logo-with-reee-PhotoRoom.png-PhotoRoom-300x116.png";
     let currentPaper = "a4";
-    let gstMode = "inclusive-18";
+    let customGstPercent = defaultGstPct;
 
     openAdminModal(`Print Bill • ${o.orderRef}`, `
       <div class="bill-ratio-bar admin-no-print">
@@ -714,11 +716,8 @@
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-          <select id="bill-print-gst" class="admin-status-select" aria-label="GST Format">
-            <option value="inclusive-18">Incl. 18% GST</option>
-            <option value="inclusive-12">Incl. 12% GST</option>
-            <option value="none">No GST Split</option>
-          </select>
+          <label for="bill-print-gst-pct" style="font-size:0.75rem;font-weight:700;color:var(--text-muted);">GST / Service %</label>
+          <input type="number" id="bill-print-gst-pct" class="form-input" min="0" max="100" step="0.5" value="${customGstPercent}" style="width:74px;padding:0.3rem 0.45rem;font-size:0.82rem;" />
           <button type="button" class="btn btn-primary btn-sm" id="bill-do-print-btn">Print to Printer</button>
         </div>
       </div>
@@ -736,7 +735,7 @@
       const shippingInr = Number((o.payment && o.payment.shippingInr) || 0);
       const grandTotal = Number((o.payment && o.payment.amountInr) || o.subtotal || itemsTotal + shippingInr);
 
-      const gstRate = gstMode === "inclusive-18" ? 18 : gstMode === "inclusive-12" ? 12 : 0;
+      const gstRate = Math.max(0, Math.min(100, Number(customGstPercent || 0)));
       const taxable = gstRate > 0 ? Math.round((itemsTotal / (1 + gstRate / 100)) * 100) / 100 : itemsTotal;
       const gstAmt = gstRate > 0 ? Math.round((itemsTotal - taxable) * 100) / 100 : 0;
       const regionStr = String(o.regionLabel || o.customer?.address || "").toLowerCase();
@@ -831,8 +830,8 @@
       });
     });
 
-    document.getElementById("bill-print-gst")?.addEventListener("change", (e) => {
-      gstMode = e.target.value;
+    document.getElementById("bill-print-gst-pct")?.addEventListener("input", (e) => {
+      customGstPercent = Math.max(0, Math.min(100, Number(e.target.value || 0)));
       renderBillSheet();
     });
 
@@ -1605,6 +1604,9 @@
   function populateSettingsForm() {
     const site = window.ABIRAMI_SITE;
     document.getElementById("set-gstin").value = site.gstin || "";
+    const savedSettings = loadJson(KEYS.SETTINGS, {});
+    const gstPctEl = document.getElementById("set-gst-percent");
+    if (gstPctEl) gstPctEl.value = typeof savedSettings?.gstPercent === "number" ? savedSettings.gstPercent : 18;
     document.getElementById("set-email").value = site.contact.email || "";
     document.getElementById("set-whatsapp").value = site.contact.whatsappNumber || "";
     document.getElementById("set-phones").value = (site.contact.phones || []).join(", ");
@@ -1764,6 +1766,28 @@
     renderAll();
     checkRazorpayHealth();
     syncFromCloud();
+    if ("Notification" in window && window.isSecureContext && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+    if (!window.__abiramiAdminPoll) {
+      window.__abiramiAdminPoll = setInterval(() => {
+        const prevCount = getOrders().length;
+        syncFromCloud().then((ok) => {
+          if (!ok) return;
+          const nextOrders = getOrders();
+          if (nextOrders.length > prevCount && nextOrders[0]) {
+            const latest = nextOrders[0];
+            if ("Notification" in window && Notification.permission === "granted") {
+              new Notification(`New Order • ${latest.orderRef}`, {
+                body: `${latest.customer?.name || "Customer"} placed an order of ${inr((latest.payment && latest.payment.amountInr) || latest.subtotal)}`,
+                icon: "https://shriabirami.com/wp-content/uploads/2023/09/cropped-cropped-abirami-logo-192x192.png"
+              });
+            }
+            toast(`New order received: ${latest.orderRef}`);
+          }
+        });
+      }, 25000);
+    }
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -1851,6 +1875,7 @@
       const phones = document.getElementById("set-phones").value.split(",").map((s) => s.trim()).filter(Boolean);
       const settings = {
         gstin: document.getElementById("set-gstin").value.trim(),
+        gstPercent: Math.max(0, Math.min(100, Number(document.getElementById("set-gst-percent")?.value || 0))),
         contact: {
           email: document.getElementById("set-email").value.trim(),
           whatsappNumber: document.getElementById("set-whatsapp").value.trim(),
