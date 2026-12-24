@@ -1606,7 +1606,7 @@
     const rInfo = window.ABIRAMI_SITE.shippingRates[state.region] || window.ABIRAMI_SITE.shippingRates.tn;
     const cfg = getRazorpayConfig();
     const draft = state.checkoutDraft;
-    const initialMethod = draft.paymentMethod === "whatsapp" ? "whatsapp" : "razorpay";
+    const initialMethod = draft.paymentMethod === "cod_149" ? "cod_149" : "razorpay";
 
     body.innerHTML = `
       <form id="checkout-inquiry-form" style="display: flex; flex-direction: column; gap: 0.85rem;" novalidate>
@@ -1633,14 +1633,14 @@
             </div>
           </label>
 
-          <label class="payment-method-card ${initialMethod === "whatsapp" ? "is-selected" : ""}" data-payment-card="whatsapp">
-            <input type="radio" name="chk-payment-method" value="whatsapp" ${initialMethod === "whatsapp" ? "checked" : ""} />
+          <label class="payment-method-card ${initialMethod === "cod_149" ? "is-selected" : ""}" data-payment-card="cod_149">
+            <input type="radio" name="chk-payment-method" value="cod_149" ${initialMethod === "cod_149" ? "checked" : ""} />
             <div class="payment-method-card__content">
               <div class="payment-method-card__head">
-                <span class="payment-method-card__title">Order via WhatsApp / Pay Later</span>
-                <span class="payment-method-badge payment-method-badge--soft">B2B Friendly</span>
+                <span class="payment-method-card__title">Cash on Delivery (Pay ₹149 Advance)</span>
+                <span class="payment-method-badge payment-method-badge--soft">COD</span>
               </div>
-              <div class="payment-method-card__desc">Submit order details now &amp; confirm dispatch or bulk GST pricing on WhatsApp</div>
+              <div class="payment-method-card__desc">Pay ₹149 via Razorpay to confirm COD; pay remaining balance on delivery</div>
             </div>
           </label>
         </div>
@@ -1737,12 +1737,12 @@
       formEl?.querySelectorAll("[data-payment-card]").forEach((card) => {
         card.classList.toggle("is-selected", card.dataset.paymentCard === method);
       });
-      if (trustRow) trustRow.style.display = method === "razorpay" ? "flex" : "none";
+      if (trustRow) trustRow.style.display = "flex";
       if (submitBtn && !submitBtn.disabled) {
         submitBtn.textContent =
-          method === "razorpay"
-            ? `Pay ${formatPrice(subtotal)} with Razorpay`
-            : "Place Order & Send OS Notification";
+          method === "cod_149"
+            ? "Pay ₹149 with Razorpay to Confirm COD"
+            : `Pay ${formatPrice(subtotal)} with Razorpay`;
       }
       setBanner("");
     }
@@ -1807,8 +1807,9 @@
       }
     }
 
-    async function handleRazorpayFlow(info, itemsSnapshot, snapshotTotals) {
-      const amountPaise = Math.round(Number(snapshotTotals.subtotal || 0) * 100);
+    async function handleRazorpayFlow(info, itemsSnapshot, snapshotTotals, paymentMode = "razorpay") {
+      const isCodAdvance = paymentMode === "cod_149";
+      const amountPaise = isCodAdvance ? 14900 : Math.round(Number(snapshotTotals.subtotal || 0) * 100);
       if (!Number.isFinite(amountPaise) || amountPaise < 100) {
         setBanner("Minimum payable order amount is ₹1.00 (100 paise).", "error");
         setButtonBusy(false);
@@ -1847,6 +1848,7 @@
               })),
               region: state.region,
               buyerMode: state.buyerMode,
+              paymentMode,
               customer: info
             })
           });
@@ -2090,20 +2092,9 @@
         }
       }
 
-      if (getSelectedMethod() === "razorpay") {
-        await handleRazorpayFlow(info, itemsSnapshot, snapshotTotals);
-        return;
-      }
-
-      setButtonBusy(true, "Confirming Order...");
-      const orderRef = generateOrderRef();
-      await finalizeOrder(info, orderRef, itemsSnapshot, snapshotTotals, {
-        verified: false,
-        status: "pending",
-        method: "whatsapp",
-        amountInr: snapshotTotals.subtotal,
-        shippingInr: 0
-      });
+      const selectedMethod = getSelectedMethod();
+      await handleRazorpayFlow(info, itemsSnapshot, snapshotTotals, selectedMethod);
+      return;
     });
   }
 

@@ -65,6 +65,11 @@ export async function POST(request) {
     );
   }
 
+  const isCodAdvance = payload?.paymentMode === "cod_149";
+  const payableAmountPaise = isCodAdvance ? 14900 : calc.amountPaise;
+  const payableInr = isCodAdvance ? 149 : calc.totalInr;
+  const codBalanceInr = isCodAdvance ? Math.max(0, calc.totalInr - 149) : 0;
+
   const receipt = generateReceipt();
   const skuSummary = truncateNote(
     calc.items.map((item) => `${item.sku}x${item.qty}`).join(", "),
@@ -72,12 +77,15 @@ export async function POST(request) {
   );
 
   const razorpayBody = {
-    amount: calc.amountPaise,
+    amount: payableAmountPaise,
     currency: "INR",
     receipt,
     notes: {
       store: "Shri Abirami Enterprises",
       receipt,
+      payment_mode: isCodAdvance ? "cod_149_advance" : "full_online",
+      order_total_inr: String(calc.totalInr),
+      cod_balance_inr: String(codBalanceInr),
       buyer_mode: payload?.buyerMode === "b2b" ? "b2b" : "retail",
       region: calc.region,
       units: String(calc.totalUnits),
@@ -155,9 +163,11 @@ export async function POST(request) {
       payment: {
         verified: false,
         status: "awaiting_payment",
-        method: "razorpay",
+        method: isCodAdvance ? "cod_149" : "razorpay",
         razorpayOrderId: rzpData.id,
-        amountInr: calc.totalInr,
+        amountInr: payableInr,
+        codAdvanceInr: isCodAdvance ? 149 : 0,
+        codBalanceInr,
         shippingInr: calc.shippingInr
       }
     });
